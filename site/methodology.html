@@ -37,11 +37,11 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <div class="bar"><a class="brand" href="./">Should you move?</a><a class="btn" href="./">Open the map</a></div>
 <main>
 <h1>How the ranking works</h1>
-<p class="lede">Every U.S. ZIP code gets a 0–100 score on each of 13 factors. Your weights combine them into one score, and the map shades each ZIP by where it ranks among those that pass your filters.</p>
+<p class="lede">Every U.S. ZIP code gets a 0–100 score on each of 14 factors. Your weights combine them into one score, and the map shades each ZIP by where it ranks among those that pass your filters.</p>
 
 <div class="kpis">
  <div class="kpi"><b>33,642</b><span>ZIP code areas (Census ZCTAs), 50 states + DC</span></div>
- <div class="kpi"><b>13</b><span>factors you can weight from 0 to 10</span></div>
+ <div class="kpi"><b>14</b><span>factors you can weight from 0 to 10</span></div>
  <div class="kpi"><b>Oct 2026</b><span>latest housing data (Zillow)</span></div>
  <div class="kpi"><b>335M</b><span>residents covered (ACS 2020–24)</span></div>
 </div>
@@ -57,7 +57,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Density</td><td>Residents 15+ per sq mi of land</td><td>Percentile (flipped if weight is negative)</td><td>ACS 2020–24; Census 2024 Gazetteer</td></tr>
 <tr><td>Near my city</td><td>Door-to-door hours to your chosen city: drive (miles × 1.25 ÷ 55 mph + 15 min) vs. fly (drive to nearest mid/large airport + 2 h + air miles ÷ 450 mph + 45 min)</td><td>100 at ≤45 min, 0 at ≥10 h (log scale)</td><td>Modelled from coordinates</td></tr>
 <tr><td>Air travel</td><td>Total 2025 passenger boardings at small, medium and large hubs within your drive limit</td><td>0 at 1M, 100 at 100M (log scale)</td><td>FAA CY2025 enplanements; OurAirports coordinates</td></tr>
-<tr><td>Skiing</td><td>Drive minutes to the nearest of 80 major ski areas (miles × 1.3 at 50 mph)</td><td>100 at ≤20 min, 0 at ≥8 h (log scale)</td><td>Hand-compiled list</td></tr>
+<tr><td>Skiing</td><td>Drive minutes to the nearest of 55 destination resorts, or of 25 smaller local hills (miles × 1.3 at 50 mph)</td><td>100 at ≤20 min, 0 at ≥8 h (log scale); local hills earn at most 60</td><td>Hand-compiled list</td></tr>
 <tr><td>Hills & mountains</td><td>Elevation range of airfields within 25 mi</td><td>Percentile</td><td>OurAirports (a proxy for terrain)</td></tr>
 <tr><td>Rent</td><td>Typical monthly rent, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZORI (ZIP)</td></tr>
 <tr><td>Home prices</td><td>Typical home value, mid-tier, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZHVI (ZIP)</td></tr>
@@ -65,6 +65,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Capital gains tax</td><td>Top state long-term gains rate, after state exclusions, plus local where it applies</td><td>100 at 0%, 0 at ≥14%</td><td>Tax Foundation; state revenue departments</td></tr>
 <tr><td>Estate tax</td><td>Rough effective state estate or inheritance tax on your estate size (heirs assumed to be children)</td><td>100 at 0%, 0 at ≥16%</td><td>Tax Foundation; state statutes</td></tr>
 <tr><td>Safety</td><td>Violent crimes per 100k: city rate for the 200 largest cities, else the state rate</td><td>Percentile, lower is better</td><td>FBI UCR 2024 (via Wikipedia tables)</td></tr>
+<tr><td>Trauma care</td><td>Drive minutes to the nearest open trauma center at the level you choose (Level I; I–II; or I–III). Pediatric-only centers count one level lower; state-specific designations count as Level IV</td><td>100 at ≤15 min, 0 at ≥2 h (log scale)</td><td>HIFLD Next Hospitals v1.1.0 (2026): 2,340 trauma centers, incl. 278 Level I and 387 Level II</td></tr>
 <tr><td>Housing scarcity</td><td>Metro months of supply (listings ÷ monthly sales), days to pending, sale-to-list ratio</td><td>Average of three percentiles</td><td>Zillow metro market data, Aug–Oct 2026</td></tr>
 </tbody></table></div>
 
@@ -78,6 +79,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>City-level crime rate</td><td class="n">9%</td><td class="n">27%</td><td>State violent crime rate</td></tr>
 <tr><td>Metro housing-market data</td><td class="n">86%</td><td class="n">96%</td><td>Neutral score (50)</td></tr>
 <tr><td>Airport within 60 min</td><td class="n">42%</td><td class="n">74%</td><td>Fails the airport filter if it's on</td></tr>
+<tr><td>Level I trauma center within 30 min</td><td class="n">27%</td><td class="n">57%</td><td>Scored by longer drive (75% of people are within 60 min)</td></tr>
 <tr><td>Local income tax applied</td><td class="n">17%</td><td class="n">17%</td><td>None (most places have no local income tax)</td></tr>
 </tbody></table></div>
 
@@ -87,6 +89,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <li><b>Drive times are estimates</b> from straight-line distance, not road routing. Mountain and coastal areas are likely underestimated.</li>
 <li><b>Terrain is a proxy</b> from airfield elevations, not a full elevation model.</li>
 <li><b>Taxes are simplified.</b> State brackets are exact for 2026, but local taxes use typical rates (e.g. a 1% Pennsylvania earned-income tax). Estate tax uses an 80%-of-top-rate approximation. Ask a tax professional before acting.</li>
+<li><b>Trauma levels are as reported to HIFLD</b>, which mixes ACS-verified and state-designated levels; a few states report none, so their hospitals score by the nearest listed center.</li>
+<li><b>No climate factor yet.</b> Summer heat, winters and natural-hazard risk aren't scored, which flatters hot desert metros such as Las Vegas and Phoenix.</li>
 <li><b>No school data yet.</b> There is no free, nationwide ZIP-level school measure good enough to include.</li>
 </ul>
 <p class="note">This tool is for exploring, not advice. Check any shortlisted place in person and with local data.</p>
@@ -98,6 +102,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <ul>
 <li>U.S. Census Bureau: American Community Survey 2020–2024 5-year (B01001); 2024 Gazetteer ZCTA file; 2020 cartographic ZCTA boundaries.</li>
 <li>Zillow Research: ZHVI (ZIP, mid-tier), ZORI (ZIP), metro for-sale inventory, sales count, median days to pending, mean sale-to-list. Data through Oct 2026.</li>
+<li>HIFLD Next (Public Environmental Data Partners): Hospitals v1.1.0, trauma designations, open facilities only.</li>
 <li>Federal Aviation Administration: CY2025 Commercial Service Enplanements.</li>
 <li>OurAirports open data: airport coordinates and elevations.</li>
 <li>FBI Uniform Crime Reporting 2024, via Wikipedia: “List of United States cities by crime rate” and “List of U.S. states and territories by violent crime rate”.</li>

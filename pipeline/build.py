@@ -6,7 +6,7 @@ import numpy as np, pandas as pd
 from scipy.spatial import cKDTree
 import zipcodes
 sys.path.insert(0, os.path.dirname(__file__))
-from refdata import SKI, CG_RULE, ESTATE, LOCAL, ANCHORS
+from refdata import SKI, CG_RULE, ESTATE, LOCAL, ANCHORS, LOCAL_HILLS
 
 R = os.path.join(os.path.dirname(__file__), 'raw')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'site', 'data')
@@ -166,13 +166,48 @@ for i, nbrs in enumerate(TA.query_ball_point(P, chord(120/60*55/1.3))):
     o = np.argsort(mins); air.append([[int(nbrs[k]), int(mins[k])] for k in o if mins[k] <= 120])
 
 # ---------- 6. Ski & terrain ----------
-sk = np.array([[s[1], s[2]] for s in SKI]); TS = cKDTree(xyz(sk[:,0], sk[:,1]))
-_, si = TS.query(P, k=3)
-best = []
-for i in range(N):
-    dmi = hav(g.lat[i], g.lng[i], sk[si[i],0], sk[si[i],1]); j = int(np.argmin(dmi))
-    best.append((int(si[i][j]), int(round(dmi[j]*1.3/50*60))))
-g['ski_i'] = [b[0] for b in best]; g['ski_m'] = [b[1] for b in best]
+def nearest_ski(idxs):
+    sk = np.array([[SKI[k][1], SKI[k][2]] for k in idxs]); TS = cKDTree(xyz(sk[:,0], sk[:,1]))
+    _, si = TS.query(P, k=min(3, len(idxs))); out = []
+    for i in range(N):
+        dmi = hav(g.lat[i], g.lng[i], sk[si[i],0], sk[si[i],1]); j = int(np.argmin(dmi))
+        out.append((idxs[int(si[i][j])], int(round(dmi[j]*1.3/50*60))))
+    return out
+major = nearest_ski([k for k, s in enumerate(SKI) if s[0] not in LOCAL_HILLS])
+local = nearest_ski([k for k, s in enumerate(SKI) if s[0] in LOCAL_HILLS])
+g['ski_i'] = [b[0] for b in major]; g['ski_m'] = [b[1] for b in major]
+g['skl_i'] = [b[0] for b in local]; g['skl_m'] = [b[1] for b in local]
+
+# ---------- 6b. Trauma centers (HIFLD Next Hospitals v1.1.0, open hospitals) ----------
+ROM = {'I':1,'II':2,'III':3,'IV':4,'V':5}
+def trauma_level(t):
+    t = str(t).upper()
+    if 'NOT AVAILABLE' in t or t in ('NONE','NAN',''): return None
+    adult, ped = [], []
+    for part in re.split(r'[,/]', t):
+        m = re.search(r'LEVEL\s+(V|IV|III|II|I)\b', part)
+        if not m:
+            continue
+        lv = ROM[m.group(1)]
+        (ped if 'PEDIATRIC' in part else adult).append(lv)
+    if adult: return min(adult)
+    if ped: return min(ped) + 1          # pediatric-only centers count one level lower for adults
+    return 4                             # state-specific codes (TRH, CTH, RTC...) treated as Level IV
+hp = pd.read_parquet(f'{R}/hospitals.parquet')
+hp = hp[(hp.STATUS == 'OPEN') & hp.STATE.isin(STATES)].copy()
+hp['lvl'] = hp.TRAUMA.map(trauma_level)
+hp = hp[hp.lvl.notna()].reset_index(drop=True)
+print('trauma centers', len(hp), hp.lvl.value_counts().sort_index().to_dict())
+HOSP = []
+for need in (1, 2, 3):
+    sub = hp[hp.lvl <= need]; hix = sub.index.values
+    TT = cKDTree(xyz(sub.LATITUDE.values, sub.LONGITUDE.values))
+    _, ti = TT.query(P, k=3); mins, idx = [], []
+    for i in range(N):
+        dmi = hav(g.lat[i], g.lng[i], sub.LATITUDE.values[ti[i]], sub.LONGITUDE.values[ti[i]]); j = int(np.argmin(dmi))
+        mins.append(int(round(dmi[j]*1.3/speed[i]*60))); idx.append(int(hix[ti[i][j]]))
+    g[f'tr{need}_m'] = mins; g[f'tr{need}_i'] = idx
+HOSP = [[str(r.NAME).title(), str(r.CITY).title(), r.STATE, int(r.lvl)] for r in hp.itertuples()]
 el = oa[oa.type.isin(['small_airport','medium_airport','large_airport','heliport','seaplane_base']) & oa.elevation_ft.notna()]
 EL = el.elevation_ft.values; TE = cKDTree(xyz(el.latitude_deg.values, el.longitude_deg.values))
 rel, med = [], []
@@ -271,10 +306,10 @@ def col(c, nd=None):
     return out
 D = {k: col(k, nd) for k, nd in [('zip',None),('city',None),('st',None),('county',None),('metro',None),('lat',4),('lng',4),('pop',0),('dens',0),('young_d',0),
      ('scene_s',0),('dens_s',0),('rent',0),('rent_e',None),('zhvi',0),('zhvi_e',None),('app5',1),('rent_s',0),('price_s',0),('mos',1),('dom',0),('s2l',1),('scar_s',0),
-     ('ski_i',0),('ski_m',0),('relief',0),('elev',0),('terr_s',0),('viol',0),('prop',0),('crime_city',0),('safe_s',0),('loc',0)]}
+     ('ski_i',0),('ski_m',0),('skl_i',0),('skl_m',0),('tr1_m',0),('tr2_m',0),('tr3_m',0),('tr1_i',0),('tr2_i',0),('tr3_i',0),('relief',0),('elev',0),('terr_s',0),('viol',0),('prop',0),('crime_city',0),('safe_s',0),('loc',0)]}
 D['rent_e'] = [1 if v else 0 for v in D['rent_e']]; D['zhvi_e'] = [1 if v else 0 for v in D['zhvi_e']]
 D['air'] = air
-meta = dict(n=N, month=LAST_MONTH, airports=AP, ski=[s[0] for s in SKI], anchors=ANCHORS, tax=TAX, cg=CG,
+meta = dict(n=N, month=LAST_MONTH, airports=AP, ski=[s[0] for s in SKI], hosp=HOSP, hosp_date='HIFLD Next Hospitals v1.1.0 (2026-04)', anchors=ANCHORS, tax=TAX, cg=CG,
             estate={k: list(v) for k, v in ESTATE.items()}, local=LOC, built=pd.Timestamp.now().strftime('%Y-%m-%d'))
 json.dump({'meta': meta, 'd': D}, open(f'{OUT}/data.json', 'w'), separators=(',', ':'))
 g[['zip']].to_csv(os.path.join(os.path.dirname(__file__), 'zips_kept.csv'), index=False)

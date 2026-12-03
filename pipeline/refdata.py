@@ -1,6 +1,8 @@
 """Hand-compiled reference tables. Each table names its source; review yearly."""
 
-# Major ski areas (name, lat, lon). Approximate base-area coordinates.
+# Ski areas (name, lat, lon). Approximate base-area coordinates.
+# LOCAL_HILLS are smaller areas (roughly < 1,500 ft vertical or day-trip hills):
+# they earn at most 60% of the skiing score; destination resorts earn full credit.
 SKI = [
  ("Vail, CO",39.606,-106.355),("Breckenridge, CO",39.480,-106.067),("Keystone, CO",39.605,-105.954),("Copper Mountain, CO",39.502,-106.151),
  ("Winter Park, CO",39.886,-105.763),("Aspen Snowmass, CO",39.209,-106.950),("Steamboat, CO",40.457,-106.805),("Telluride, CO",37.937,-107.812),
@@ -87,3 +89,8 @@ ANCHORS = [
  ("San Diego",32.716,-117.161,"SAN"),("San Francisco",37.775,-122.419,"SFO"),("Sacramento",38.582,-121.494,"SMF"),("Portland, OR",45.515,-122.679,"PDX"),
  ("Seattle",47.606,-122.332,"SEA"),("Honolulu",21.307,-157.858,"HNL"),("Anchorage",61.218,-149.900,"ANC"),
 ]
+
+LOCAL_HILLS = {"Lee Canyon, NV","Big Bear, CA","Brian Head, UT","Arizona Snowbowl, AZ","Ski Santa Fe, NM","Bogus Basin, ID","Tamarack, ID",
+ "Eldora, CO","Granite Peak, WI","Camelback, PA","Blue Mountain, PA","Seven Springs, PA","Wintergreen, VA","Beech Mountain, NC",
+ "Sugar Mountain, NC","Holiday Valley, NY","Jiminy Peak, MA","Boyne Mountain, MI","Crystal Mountain, MI","Lutsen, MN",
+ "49 Degrees North, WA","Snoqualmie Pass, WA","Lake Tahoe Diamond Peak, NV","Hunter, NY","Windham, NY"}
