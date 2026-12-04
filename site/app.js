@@ -28,19 +28,22 @@ const F = [
 const KEYS = F.map(f => f[0]);
 const PRESETS = {
  balanced: {label:'Balanced', w:{scene:4,dens:0,anchor:0,air:4,ski:1,terr:2,cost:5,price:3,inc:3,cg:1,est:0,safe:5,scar:0,trauma:2}},
- move20: {label:'The 20-Year Move (creator’s picks)', w:{scene:6,dens:0,anchor:6,air:4,ski:2,terr:2,cost:4,price:0,inc:3,cg:1,est:1,safe:2,scar:0,trauma:3}, s:{anchor:0,inc:500000,fs:'m',hub:2,drive:60}},
+ move20: {label:'The 20-Year Move (creator’s picks)', w:{scene:6,dens:0,anchor:6,air:4,ski:2,terr:2,cost:4,price:0,inc:3,cg:1,est:1,safe:2,scar:0,trauma:3}, s:{anchor:0,inc:2e6,fs:'m',hub:2,drive:60}},
  budget: {label:'Budget first', w:{scene:2,dens:0,anchor:0,air:2,ski:0,terr:1,cost:9,price:8,inc:5,cg:0,est:0,safe:5,scar:-3,trauma:1}},
  outdoors: {label:'Outdoors first', w:{scene:2,dens:-4,anchor:0,air:3,ski:8,terr:8,cost:3,price:2,inc:2,cg:0,est:0,safe:4,scar:0,trauma:2}},
  city: {label:'City life', w:{scene:9,dens:6,anchor:0,air:6,ski:0,terr:0,cost:3,price:0,inc:2,cg:0,est:0,safe:3,scar:0,trauma:1}},
- retire: {label:'Retire well', w:{scene:0,dens:-3,anchor:0,air:4,ski:0,terr:2,cost:4,price:3,inc:4,cg:6,est:6,safe:8,scar:2,trauma:7}, s:{estate:10e6}},
+ retire: {label:'Retire well', w:{scene:0,dens:-3,anchor:0,air:4,ski:0,terr:2,cost:4,price:3,inc:4,cg:6,est:6,safe:8,scar:2,trauma:7}, s:{estate:30e6}},
 };
-const DEF = {w:{...PRESETS.balanced.w}, anchor:-1, inc:200000, fs:'m', estate:0, drive:60, hub:2, airOn:true, maxRent:0, maxPrice:0, cmp:[], trLvl:2};
+const DEF = {w:{...PRESETS.balanced.w}, anchor:-1, inc:2e6, fs:'m', estate:0, drive:60, hub:2, airOn:true, maxRent:0, maxPrice:0, cmp:[], trLvl:2};
 let S = structuredClone(DEF);
 const HUBR = {S:1, M:2, L:3};
 const RAMP = ['#efe7d6','#d2e2cf','#9fcdbd','#5dae9f','#228680','#0a524e'];
 const BINS = [[0,.35,'Bottom 35%'],[.35,.65,'Middle 30%'],[.65,.85,'Top 35%'],[.85,.95,'Top 15%'],[.95,.99,'Top 5%'],[.99,1.01,'Top 1%']];
 const RENTS = [0,1500,2000,2500,3000,4000,5000,7500], PRICES = [0,300e3,500e3,750e3,1e6,1.5e6,2.5e6,5e6];
-const ESTATES = [[0,'No estate tax concern'],[3e6,'About $3M'],[7e6,'About $7M'],[12e6,'About $12M'],[25e6,'$25M or more']];
+// Income and estate brackets; each is scored at a representative value inside the range
+const INCOMES = [[2e6,'$1–3M'],[4e6,'$3–5M'],[7.5e6,'$5–10M'],[15e6,'$10M+']];
+const ESTATES = [[0,'No estate tax concern'],[30e6,'$10–50M'],[75e6,'$50–100M'],[150e6,'$100M+']];
+const snap = (v, opts) => opts.reduce((b, o) => Math.abs(o[0] - v) < Math.abs(b[0] - v) ? o : b)[0];
 
 let D, M, N, AP, score, pass, rank, order = [], map, sel = -1, GJ, anchorH = null, anchorKey = '';
 
@@ -145,6 +148,7 @@ function fromHash(h) {
   S.anchor = Math.min(num('a', -1), M ? M.anchors.length - 1 : 99); S.inc = num('i', DEF.inc); S.fs = p.get('f') === 's' ? 's' : 'm';
   S.estate = num('e', 0); S.drive = num('d', 60); S.hub = num('h', 2); S.airOn = p.get('ao') !== '0';
   S.trLvl = [1, 2, 3].includes(num('tl', 2)) ? num('tl', 2) : 2; S.maxRent = num('r', 0); S.maxPrice = num('p', 0); S.cmp = (p.get('c') || '').split('.').filter(z => /^\d{5}$/.test(z)).slice(0, 4);
+  S.inc = snap(S.inc, INCOMES); S.estate = S.estate > 0 ? snap(S.estate, ESTATES.slice(1)) : 0;
   S._z = p.get('z'); return true;
 }
 const save = () => { const h = toHash(); history.replaceState(null, '', '#' + h); try { localStorage.setItem('sym', h); } catch (e) {} };
@@ -169,7 +173,7 @@ function controls() {
   <div class="acts"><button class="btn small" id="cQuiz">Retake the quiz</button>${sel_('preset', [['', 'Load a preset…'], ...Object.entries(PRESETS).map(([k, p]) => [k, p.label])], '')}</div>
   <h3>Your situation</h3>
   <div class="f"><label class="lab" for="anchor">A city you need to reach often</label>${sel_('anchor', [[-1, 'None'], ...M.anchors.map((a, k) => [k, a[0]])], S.anchor)}</div>
-  <div class="grid2 f"><div><label class="lab" for="inc">Household income</label>${sel_('inc', [[75e3,'$75k'],[150e3,'$150k'],[200e3,'$200k'],[300e3,'$300k'],[500e3,'$500k'],[1e6,'$1M'],[2e6,'$2M+']], S.inc)}</div>
+  <div class="grid2 f"><div><label class="lab" for="inc">Household income</label>${sel_('inc', INCOMES, S.inc)}</div>
    <div><span class="lab">Filing</span>${seg('fs', [['s', 'Single'], ['m', 'Married']], S.fs)}</div></div>
   <div class="f"><label class="lab" for="estate">Estate size (for estate tax)</label>${sel_('estate', ESTATES, S.estate)}</div>
   <div class="f"><span class="lab">Trauma center you want nearby</span>${seg('trLvl', [[1, 'Level I'], [2, 'Level I–II'], [3, 'Level I–III']], S.trLvl)}<p>Level I: full-service, 24/7 surgeons, research. Level II: nearly the same care. Level III: stabilizes and transfers.</p></div>
@@ -297,7 +301,7 @@ const Q = [
  {id:'out', t:'What do you want nearby outdoors?', sub:'Pick any.', multi:1, o:[['ski','Skiing','Major ski areas within a short drive'],['mtn','Hills and mountains','Hiking, cycling, views'],['none','Not a priority','']]},
  {id:'money', t:'Let’s talk money', sub:'Used for tax estimates and budget filters. Nothing leaves your browser.', custom:'money'},
  {id:'cost', t:'How much does cost of living matter?', o:[['tight','A lot','Cost is one of my top factors'],['mid','Somewhat','I’ll pay more for the right place'],['low','Not much','Cost isn’t really a constraint']]},
- {id:'wealth', t:'Do taxes on investments or an estate matter to you?', o:[['no','Not really','Mostly salary income'],['cg','Investment gains','I realize sizable capital gains'],['est','Gains and a large estate','Estate around $5–15M'],['big','Gains and a very large estate','Estate of $15M+']]},
+ {id:'wealth', t:'Do taxes on investments or an estate matter to you?', o:[['no','Not really','Mostly salary income'],['cg','Investment gains','I realize sizable capital gains'],['est','Gains and an estate of $10–50M',''],['big','Gains and an estate of $50–100M',''],['huge','Gains and an estate over $100M','']]},
  {id:'safe', t:'How important is low crime?', o:[['top','Top priority',''],['imp','Important',''],['some','A factor, not a dealbreaker','']]},
  {id:'hosp', t:'How important is a major hospital nearby?', sub:'Measured by drive time to a verified trauma center.', o:[['l1','Very: I want a Level I trauma center close','Top-tier emergency and specialty care'],['l2','Important: any major trauma center','Level I or II within easy reach'],['meh','Not a big factor','']]},
  {id:'mkt', t:'What kind of housing market do you want?', o:[['hold','One that holds value','Tight supply, prices hold up'],['easy','One that’s easy to buy in','More homes for sale, less competition'],['any','No preference','']]},
@@ -311,7 +315,7 @@ function renderQ() {
     return `<button class="opt ${q.multi ? 'multi' : ''} ${on ? 'on' : ''}" data-v="${v}" aria-pressed="${on}"><i class="ck"></i><span><b>${b}</b>${s ? `<span>${s}</span>` : ''}</span></button>`; }).join('')}</div>`;
   else if (q.custom === 'anchor') body = `<label class="lab" for="qa1">City</label><select id="qa1"><option value="-1">No, nowhere in particular</option>${M.anchors.map((a, k) => `<option value="${k}" ${k == qa.anchor ? 'selected' : ''}>${esc(a[0])}</option>`).join('')}</select>
     <p class="qsub">How often?</p><div class="seg" id="qa2">${[['week','Every week'],['month','Every month'],['year','A few times a year']].map(([v, l]) => `<button data-v="${v}" class="${qa.freq === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  else body = `<div class="grid2"><div><label class="lab" for="qm1">Household income</label><select id="qm1">${[[75e3,'$75k'],[150e3,'$150k'],[200e3,'$200k'],[300e3,'$300k'],[500e3,'$500k'],[1e6,'$1M'],[2e6,'$2M+']].map(([v, l]) => `<option value="${v}" ${v == qa.inc ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+  else body = `<div class="grid2"><div><label class="lab" for="qm1">Household income</label><select id="qm1">${INCOMES.map(([v, l]) => `<option value="${v}" ${v == qa.inc ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div><span class="lab">Filing</span><div class="seg" id="qm2">${[['s','Single'],['m','Married']].map(([v, l]) => `<button data-v="${v}" class="${qa.fs === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
     <p class="qsub">Most you’d spend on a home</p><select id="qm3">${PRICES.map(v => `<option value="${v}" ${v == qa.maxPrice ? 'selected' : ''}>${v ? usdK(v) : 'No limit'}</option>`).join('')}</select>`;
   openModal(`<div class="step">Question ${qk + 1} of ${Q.length}</div><div class="prog"><i style="width:${(qk + 1) / Q.length * 100}%"></i></div>
@@ -334,9 +338,9 @@ function finishQuiz() {
   S.anchor = qa.anchor; w.anchor = qa.anchor >= 0 ? {week: 8, month: 5, year: 2}[qa.freq] : 0;
   if (qa.fly === 'often') { w.air = 7; S.hub = 3; S.airOn = true; S.drive = 60; } else if (qa.fly === 'some') { w.air = 4; S.hub = 2; S.airOn = true; S.drive = 75; } else if (qa.fly === 'rare') { w.air = 1; S.airOn = false; }
   const out = qa.out || []; if (out.includes('ski')) w.ski = 6; if (out.includes('mtn')) w.terr = 6; if (out.includes('none')) { w.ski = 0; w.terr = 0; }
-  S.inc = qa.inc; S.fs = qa.fs; S.maxPrice = qa.maxPrice; w.inc = S.inc >= 500e3 ? 5 : S.inc >= 200e3 ? 3 : 2;
+  S.inc = qa.inc; S.fs = qa.fs; S.maxPrice = qa.maxPrice; w.inc = S.inc >= 7.5e6 ? 6 : 5;
   ({tight: () => { w.cost = 8; w.price = 6; }, mid: () => { w.cost = 4; w.price = 3; }, low: () => { w.cost = 1; w.price = 0; }})[qa.cost]?.();
-  S.estate = 0; ({cg: () => { w.cg = 4; }, est: () => { w.cg = 4; w.est = 4; S.estate = 7e6; }, big: () => { w.cg = 5; w.est = 6; S.estate = 25e6; }})[qa.wealth]?.();
+  S.estate = 0; ({cg: () => { w.cg = 4; }, est: () => { w.cg = 4; w.est = 4; S.estate = 30e6; }, big: () => { w.cg = 5; w.est = 6; S.estate = 75e6; }, huge: () => { w.cg = 6; w.est = 8; S.estate = 150e6; }})[qa.wealth]?.();
   w.safe = {top: 8, imp: 5, some: 2}[qa.safe] ?? 4;
   w.scar = {hold: 5, easy: -5}[qa.mkt] ?? 0;
   w.trauma = {l1: 7, l2: 4, meh: 1}[qa.hosp] ?? 2; S.trLvl = qa.hosp === 'l1' ? 1 : 2;
