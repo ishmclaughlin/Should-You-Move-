@@ -39,7 +39,7 @@ let S = structuredClone(DEF);
 const HUBR = {S:1, M:2, L:3};
 const RAMP = ['#efe7d6','#d2e2cf','#9fcdbd','#5dae9f','#228680','#0a524e'];
 const BINS = [[0,.35,'Bottom 35%'],[.35,.65,'Middle 30%'],[.65,.85,'Top 35%'],[.85,.95,'Top 15%'],[.95,.99,'Top 5%'],[.99,1.01,'Top 1%']];
-const RENTS = [0,1500,2000,2500,3000,4000,5000,7500], PRICES = [0,300e3,500e3,750e3,1e6,1.5e6,2.5e6,5e6];
+const RENTS = [0,1500,2000,2500,3000,4000,5000,7500], PRICES = [1.5e6,3e6,5e6,7e6,0];  // 0 = $10M+ (no cap)
 // Income and estate brackets; each is scored at a representative value inside the range
 const INCOMES = [[2e6,'$1–3M'],[4e6,'$3–5M'],[7.5e6,'$5–10M'],[15e6,'$10M+']];
 const ESTATES = [[0,'No estate tax concern'],[30e6,'$10–50M'],[75e6,'$50–100M'],[150e6,'$100M+']];
@@ -149,6 +149,7 @@ function fromHash(h) {
   S.estate = num('e', 0); S.drive = num('d', 60); S.hub = num('h', 2); S.airOn = p.get('ao') !== '0';
   S.trLvl = [1, 2, 3].includes(num('tl', 2)) ? num('tl', 2) : 2; S.maxRent = num('r', 0); S.maxPrice = num('p', 0); S.cmp = (p.get('c') || '').split('.').filter(z => /^\d{5}$/.test(z)).slice(0, 4);
   S.inc = snap(S.inc, INCOMES); S.estate = S.estate > 0 ? snap(S.estate, ESTATES.slice(1)) : 0;
+  S.maxPrice = S.maxPrice > 0 && S.maxPrice < 10e6 ? snap(S.maxPrice, PRICES.slice(0, -1).map(v => [v])) : 0;
   S._z = p.get('z'); return true;
 }
 const save = () => { const h = toHash(); history.replaceState(null, '', '#' + h); try { localStorage.setItem('sym', h); } catch (e) {} };
@@ -183,7 +184,7 @@ function controls() {
    <input type="range" id="drive" min="15" max="120" step="15" value="${S.drive}"><p>Estimated: straight-line miles × 1.3 at 55 mph (40 in dense areas).</p>
    ${seg('hub', [[1, 'Any size'], [2, 'Mid-size+'], [3, 'Major hub']], S.hub)}</div>
   <div class="grid2 f"><div><label class="lab" for="maxRent">Max rent / month</label>${sel_('maxRent', RENTS.map(v => [v, v ? usd(v) : 'Any']), S.maxRent)}</div>
-   <div><label class="lab" for="maxPrice">Max home value</label>${sel_('maxPrice', PRICES.map(v => [v, v ? usdK(v) : 'Any']), S.maxPrice)}</div></div>
+   <div><label class="lab" for="maxPrice">Max home value</label>${sel_('maxPrice', PRICES.map(v => [v, v ? usdK(v) : '$10M+']), S.maxPrice)}</div></div>
   <p id="stat"></p>
   <h3>How much each factor matters (0–10)</h3>
   ${F.map(([k, l, sg, n]) => `<div class="f"><div class="l"><label for="w_${k}">${l}</label><output id="o_${k}">${(sg && S.w[k] > 0 ? '+' : '') + S.w[k]}</output></div>
@@ -317,7 +318,7 @@ function renderQ() {
     <p class="qsub">How often?</p><div class="seg" id="qa2">${[['week','Every week'],['month','Every month'],['year','A few times a year']].map(([v, l]) => `<button data-v="${v}" class="${qa.freq === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   else body = `<div class="grid2"><div><label class="lab" for="qm1">Household income</label><select id="qm1">${INCOMES.map(([v, l]) => `<option value="${v}" ${v == qa.inc ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div><span class="lab">Filing</span><div class="seg" id="qm2">${[['s','Single'],['m','Married']].map(([v, l]) => `<button data-v="${v}" class="${qa.fs === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
-    <p class="qsub">Most you’d spend on a home</p><select id="qm3">${PRICES.map(v => `<option value="${v}" ${v == qa.maxPrice ? 'selected' : ''}>${v ? usdK(v) : 'No limit'}</option>`).join('')}</select>`;
+    <p class="qsub">Most you’d spend on a home</p><select id="qm3">${PRICES.map(v => `<option value="${v}" ${v == qa.maxPrice ? 'selected' : ''}>${v ? usdK(v) : '$10M+'}</option>`).join('')}</select>`;
   openModal(`<div class="step">Question ${qk + 1} of ${Q.length}</div><div class="prog"><i style="width:${(qk + 1) / Q.length * 100}%"></i></div>
    <h1 id="mTitle">${q.t}</h1>${q.sub ? `<p class="lede">${q.sub}</p>` : ''}${body}
    <div class="qa"><button class="btn ghost" id="qBack" ${qk ? '' : 'style="visibility:hidden"'}>Back</button><span><button class="btn ghost" id="qSkip">Skip quiz</button> <button class="btn" id="qNext">${qk === Q.length - 1 ? 'See my map' : 'Next'}</button></span></div>`);
