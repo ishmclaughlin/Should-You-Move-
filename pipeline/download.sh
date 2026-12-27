@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")" && mkdir -p raw && cd raw
 Z=https://files.zillowstatic.com/research/public_csvs
-for p in zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv zori/Zip_zori_uc_sfrcondomfr_sm_month.csv \
+for p in zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv zhvi/Zip_zhvi_uc_sfrcondo_tier_0.67_1.0_sm_sa_month.csv zori/Zip_zori_uc_sfrcondomfr_sm_month.csv \
   invt_fs/Metro_invt_fs_uc_sfrcondo_sm_month.csv med_doz_pending/Metro_med_doz_pending_uc_sfrcondo_sm_month.csv \
   sales_count_now/Metro_sales_count_now_uc_sfrcondo_month.csv mean_sale_to_list/Metro_mean_sale_to_list_uc_sfrcondo_sm_month.csv; do
   curl -fsSLO "$Z/$p"; done

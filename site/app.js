@@ -17,7 +17,7 @@ const F = [
  ['ski','Skiing',0,'Drive time to the nearest of 80 major ski areas'],
  ['terr','Hills & mountains',0,'Elevation change within 25 miles: hiking, cycling, scenery'],
  ['cost','Rent',0,'Typical monthly rent (Zillow). Lower scores better'],
- ['price','Home prices',0,'Typical home value (Zillow). Lower scores better'],
+ ['price','Home prices',0,'Typical value of upper-tier homes, roughly the priciest third (Zillow). Lower scores better'],
  ['inc','Income tax',0,'State + local income tax at your income'],
  ['cg','Capital gains tax',0,'State + local top long-term capital gains rate'],
  ['est','Estate tax',0,'State estate or inheritance tax on your estate size'],
@@ -184,7 +184,8 @@ function controls() {
    <input type="range" id="drive" min="15" max="120" step="15" value="${S.drive}"><p>Estimated: straight-line miles × 1.3 at 55 mph (40 in dense areas).</p>
    ${seg('hub', [[1, 'Any size'], [2, 'Mid-size+'], [3, 'Major hub']], S.hub)}</div>
   <div class="grid2 f"><div><label class="lab" for="maxRent">Max rent / month</label>${sel_('maxRent', RENTS.map(v => [v, v ? usd(v) : 'Any']), S.maxRent)}</div>
-   <div><label class="lab" for="maxPrice">Max home value</label>${sel_('maxPrice', PRICES.map(v => [v, v ? usdK(v) : '$10M+']), S.maxPrice)}</div></div>
+   <div><label class="lab" for="maxPrice">Max upper-tier home value</label>${sel_('maxPrice', PRICES.map(v => [v, v ? usdK(v) : '$10M+']), S.maxPrice)}</div></div>
+  <div class="f"><p>Upper-tier value is what homes in a ZIP’s priciest third are typically worth, not the most expensive listing.</p></div>
   <p id="stat"></p>
   <h3>How much each factor matters (0–10)</h3>
   ${F.map(([k, l, sg, n]) => `<div class="f"><div class="l"><label for="w_${k}">${l}</label><output id="o_${k}">${(sg && S.w[k] > 0 ? '+' : '') + S.w[k]}</output></div>
@@ -209,7 +210,7 @@ function renderTop() {
   const head = `<div class="seg sm" style="margin-top:12px"><button data-m="zip" class="${topMode === 'zip' ? 'on' : ''}">ZIP codes</button><button data-m="metro" class="${topMode === 'metro' ? 'on' : ''}">Metro areas</button></div>`;
   let body;
   if (topMode === 'zip') {
-    body = `<table><tbody>${order.slice(0, 50).map((i, r) => `<tr class="go" data-i="${i}"><td class="n k1">${r + 1}</td><td><b>${esc(D.city[i])}, ${esc(D.st[i])}</b> <span class="k1">${esc(D.zip[i])}</span><div class="k1">${usd(D.rent[i])}/mo rent · ${usdK(D.zhvi[i])} home</div></td><td class="n"><b>${score[i].toFixed(1)}</b></td></tr>`).join('')}</tbody></table>`;
+    body = `<table><tbody>${order.slice(0, 50).map((i, r) => `<tr class="go" data-i="${i}"><td class="n k1">${r + 1}</td><td><b>${esc(D.city[i])}, ${esc(D.st[i])}</b> <span class="k1">${esc(D.zip[i])}</span><div class="k1">${usd(D.rent[i])}/mo rent · ${usdK(D.zhvi[i])} upper-tier home</div></td><td class="n"><b>${score[i].toFixed(1)}</b></td></tr>`).join('')}</tbody></table>`;
   } else {
     const g = new Map(); for (const i of order) { const m = D.metro[i]; if (!m) continue; if (!g.has(m)) g.set(m, []); const a = g.get(m); if (a.length < 10) a.push(i); }
     const rows = [...g].filter(([, a]) => a.length >= 5).map(([m, a]) => [m, a.reduce((s, i) => s + score[i], 0) / a.length, a[0]]).sort((x, y) => y[1] - x[1]).slice(0, 30);
@@ -233,7 +234,7 @@ function facts(i) {
     trauma: (() => { const h = M.hosp[D['tr' + S.trLvl + '_i'][i]]; return [`${esc(h[0])}, ${esc(h[1])} (Level ${['', 'I', 'II', 'III', 'IV', 'V'][h[3]]}) · ~${fmt(D['tr' + S.trLvl + '_m'][i])} min`, 'HIFLD hospitals 2026 · drive estimate']; })(),
     terr: [`${fmt(D.relief[i])} ft of elevation change within 25 mi`, 'Proxy from airfield elevations'],
     cost: [`${usd(D.rent[i])}/mo typical rent${D.rent_e[i] ? ' <span class="est">estimated</span>' : ''}`, `Zillow ZORI, ${M.month}`],
-    price: [`${usd(D.zhvi[i])} typical home${D.zhvi_e[i] ? ' <span class="est">estimated</span>' : ''}${D.app5[i] != null ? ` · ${D.app5[i] > 0 ? '+' : ''}${D.app5[i]}% in 5 yrs` : ''}`, `Zillow ZHVI, ${M.month}`],
+    price: [`${usd(D.zhvi[i])} typical upper-tier home${D.zhvi_e[i] ? ` <span class="est">${D.zhvi_e[i] === 2 ? 'estimated from mid-tier' : 'estimated from area'}</span>` : ''}${D.app5[i] != null ? ` · ${D.app5[i] > 0 ? '+' : ''}${D.app5[i]}% in 5 yrs` : ''}`, `Zillow ZHVI top tier, ${M.month}`],
     inc: [`${t.incRate.toFixed(1)}% effective at ${usdK(S.inc)}${L ? ' · incl. ' + esc(L.name) : ''}`, 'Tax Foundation 2026 brackets'],
     cg: [`${t.cg.toFixed(1)}% top state${L && t.cg > (M.cg[D.st[i]] || 0) ? ' + local' : ''} rate`, 'Tax Foundation; state rules'],
     est: [S.estate ? (E ? `~${t.est.toFixed(1)}% of a ${usdK(S.estate)} estate (${E[2]} tax)` : `No ${D.st[i]} estate or inheritance tax`) : 'Set an estate size to use this', 'Rough estimate'],
@@ -318,7 +319,7 @@ function renderQ() {
     <p class="qsub">How often?</p><div class="seg" id="qa2">${[['week','Every week'],['month','Every month'],['year','A few times a year']].map(([v, l]) => `<button data-v="${v}" class="${qa.freq === v ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   else body = `<div class="grid2"><div><label class="lab" for="qm1">Household income</label><select id="qm1">${INCOMES.map(([v, l]) => `<option value="${v}" ${v == qa.inc ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
     <div><span class="lab">Filing</span><div class="seg" id="qm2">${[['s','Single'],['m','Married']].map(([v, l]) => `<button data-v="${v}" class="${qa.fs === v ? 'on' : ''}">${l}</button>`).join('')}</div></div></div>
-    <p class="qsub">Most you’d spend on a home</p><select id="qm3">${PRICES.map(v => `<option value="${v}" ${v == qa.maxPrice ? 'selected' : ''}>${v ? usdK(v) : '$10M+'}</option>`).join('')}</select>`;
+    <p class="qsub">Most you’d spend on a home</p><select id="qm3">${PRICES.map(v => `<option value="${v}" ${v == qa.maxPrice ? 'selected' : ''}>${v ? usdK(v) : '$10M+'}</option>`).join('')}</select><p class="k1">Hides ZIPs where upper-tier homes typically cost more than this.</p>`;
   openModal(`<div class="step">Question ${qk + 1} of ${Q.length}</div><div class="prog"><i style="width:${(qk + 1) / Q.length * 100}%"></i></div>
    <h1 id="mTitle">${q.t}</h1>${q.sub ? `<p class="lede">${q.sub}</p>` : ''}${body}
    <div class="qa"><button class="btn ghost" id="qBack" ${qk ? '' : 'style="visibility:hidden"'}>Back</button><span><button class="btn ghost" id="qSkip">Skip quiz</button> <button class="btn" id="qNext">${qk === Q.length - 1 ? 'See my map' : 'Next'}</button></span></div>`);

@@ -7,6 +7,7 @@ from scipy.spatial import cKDTree
 import zipcodes
 sys.path.insert(0, os.path.dirname(__file__))
 from refdata import SKI, CG_RULE, ESTATE, LOCAL, ANCHORS, LOCAL_HILLS
+from prices import pct, top_tier
 
 R = os.path.join(os.path.dirname(__file__), 'raw')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'site', 'data')
@@ -23,24 +24,6 @@ def hav(lat1, lon1, lat2, lon2):
     p = np.pi/180
     a = np.sin((lat2-lat1)*p/2)**2 + np.cos(lat1*p)*np.cos(lat2*p)*np.sin((lon2-lon1)*p/2)**2
     return 2*EARTH_MI*np.arcsin(np.sqrt(a))
-def pct(x, higher_better=True, w=None):
-    """Percentile 0-100. With w (population), the share of residents living in a
-    ZIP with a lower value - 'better than where X% of Americans live'."""
-    s = pd.Series(np.asarray(x, dtype=float))
-    if w is None:
-        r = s.rank(pct=True, na_option='keep')
-        if not higher_better: r = 1 - r + 1/len(s.dropna())
-        return (r*100).round(0).values
-    w = pd.Series(np.asarray(w, dtype=float) + 1)
-    ok = s.notna(); v = s[ok].values; ww = w[ok].values
-    o = np.argsort(v, kind='mergesort'); vs, wsrt = v[o], ww[o]
-    cum = np.cumsum(wsrt); tot = cum[-1]
-    lo = np.searchsorted(vs, v, 'left'); hi = np.searchsorted(vs, v, 'right')
-    below = np.where(lo > 0, cum[np.maximum(lo-1, 0)], 0); upto = cum[hi-1]
-    p = (below + upto) / 2 / tot
-    if not higher_better: p = 1 - p
-    out = np.full(len(s), np.nan); out[ok.values] = np.round(p*100)
-    return out
 
 # ---------- 1. ZIP base: gazetteer + USPS names ----------
 g = pd.read_csv(f'{R}/2024_Gaz_zcta_national.txt', sep='\t', dtype={'GEOID': str})
@@ -94,14 +77,11 @@ def latest(df, months=6):
 zv = pd.read_csv(f'{R}/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv', dtype={'RegionName':str})
 zv['zip'] = zv.RegionName.str.zfill(5)
 zv['zhvi'], dc = latest(zv)
-zv['zhvi5'] = zv[dc[-61]]
 zr = pd.read_csv(f'{R}/Zip_zori_uc_sfrcondomfr_sm_month.csv', dtype={'RegionName':str})
 zr['zip'] = zr.RegionName.str.zfill(5)
 zr['rent'], rdc = latest(zr)
 LAST_MONTH = dc[-1][:7]
-g = g.merge(zv[['zip','zhvi','zhvi5','Metro']], on='zip', how='left').merge(zr[['zip','rent']], on='zip', how='left')
-g['app5'] = ((g.zhvi/g.zhvi5 - 1)*100).round(1)
-g['zhvi_e'] = g.zhvi.isna()
+g = g.merge(zv[['zip','zhvi','Metro']], on='zip', how='left').merge(zr[['zip','rent']], on='zip', how='left')
 g['rent_e'] = g.rent.isna()
 for key in (['st','county'], ['st']):
     med = g.groupby(key).zhvi.transform('median')
@@ -109,8 +89,9 @@ for key in (['st','county'], ['st']):
     ratio = (g.rent/g.zhvi).where(~g.rent_e)
     rmed = ratio.groupby([g[k] for k in key]).transform('median')
     g['rent'] = g.rent.fillna(rmed*g.zhvi)
-g['zhvi'] = g.zhvi.round(-3); g['rent'] = g.rent.round(0)
-g['rent_s'] = pct(g.rent, False, g['pop']); g['price_s'] = pct(g.zhvi, False, g['pop'])
+g['rent'] = g.rent.round(0); g['rent_s'] = pct(g.rent, False, g['pop'])
+# mid-tier values above only fill rent gaps; the published home value is the top tier
+for c, v in top_tier(g.zip, g.st, g.county, g['pop'], LAST_MONTH).items(): g[c] = v.values
 
 # ---------- 4. Housing scarcity (Zillow metro market) ----------
 def metro_latest(fn):
@@ -305,14 +286,14 @@ def col(c, nd=None):
         else: out.append(round(float(v), nd) if nd else int(round(float(v))))
     return out
 D = {k: col(k, nd) for k, nd in [('zip',None),('city',None),('st',None),('county',None),('metro',None),('lat',4),('lng',4),('pop',0),('dens',0),('young_d',0),
-     ('scene_s',0),('dens_s',0),('rent',0),('rent_e',None),('zhvi',0),('zhvi_e',None),('app5',1),('rent_s',0),('price_s',0),('mos',1),('dom',0),('s2l',1),('scar_s',0),
+     ('scene_s',0),('dens_s',0),('rent',0),('rent_e',None),('zhvi',0),('zhvi_e',0),('app5',1),('rent_s',0),('price_s',0),('mos',1),('dom',0),('s2l',1),('scar_s',0),
      ('ski_i',0),('ski_m',0),('skl_i',0),('skl_m',0),('tr1_m',0),('tr2_m',0),('tr3_m',0),('tr1_i',0),('tr2_i',0),('tr3_i',0),('relief',0),('elev',0),('terr_s',0),('viol',0),('prop',0),('crime_city',0),('safe_s',0),('loc',0)]}
-D['rent_e'] = [1 if v else 0 for v in D['rent_e']]; D['zhvi_e'] = [1 if v else 0 for v in D['zhvi_e']]
+D['rent_e'] = [1 if v else 0 for v in D['rent_e']]
 D['air'] = air
 meta = dict(n=N, month=LAST_MONTH, airports=AP, ski=[s[0] for s in SKI], hosp=HOSP, hosp_date='HIFLD Next Hospitals v1.1.0 (2026-04)', anchors=ANCHORS, tax=TAX, cg=CG,
             estate={k: list(v) for k, v in ESTATE.items()}, local=LOC, built=pd.Timestamp.now().strftime('%Y-%m-%d'))
 json.dump({'meta': meta, 'd': D}, open(f'{OUT}/data.json', 'w'), separators=(',', ':'))
 g[['zip']].to_csv(os.path.join(os.path.dirname(__file__), 'zips_kept.csv'), index=False)
 print('stats: rent est %.0f%%, zhvi est %.0f%%, city crime %.0f%%, no scarcity %.0f%%, no airport<=120 %.0f%%' % (
-    100*g.rent_e.mean(), 100*g.zhvi_e.mean(), 100*np.mean(csrc), 100*g.scar.isna().mean(), 100*np.mean([not a for a in air])))
+    100*g.rent_e.mean(), 100*(g.zhvi_e > 0).mean(), 100*np.mean(csrc), 100*g.scar.isna().mean(), 100*np.mean([not a for a in air])))
 print('wrote', os.path.getsize(f'{OUT}/data.json')//1024, 'KB')
