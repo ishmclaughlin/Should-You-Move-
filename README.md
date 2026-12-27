@@ -17,6 +17,7 @@ site/            static site served by GitHub Pages
 pipeline/        rebuilds site/data from public sources
   download.sh    fetch raw inputs (Census, Zillow, FAA, OurAirports, FBI via Wikipedia, Tax Foundation)
   build.py       compute per-ZIP factors -> site/data/data.json
+  prices.py      upper-tier home values; run alone to refresh only those columns of data.json
   boundaries.sh  simplify ZIP boundaries -> site/data/zips.topo.json
   refdata.py     hand-maintained tables: ski areas, capital-gains & estate rules, local taxes, anchor cities
 ```

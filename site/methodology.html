@@ -60,7 +60,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Skiing</td><td>Drive minutes to the nearest of 55 destination resorts, or of 25 smaller local hills (miles × 1.3 at 50 mph)</td><td>100 at ≤20 min, 0 at ≥8 h (log scale); local hills earn at most 60</td><td>Hand-compiled list</td></tr>
 <tr><td>Hills & mountains</td><td>Elevation range of airfields within 25 mi</td><td>Percentile</td><td>OurAirports (a proxy for terrain)</td></tr>
 <tr><td>Rent</td><td>Typical monthly rent, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZORI (ZIP)</td></tr>
-<tr><td>Home prices</td><td>Typical home value, mid-tier, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZHVI (ZIP)</td></tr>
+<tr><td>Home prices</td><td>Typical value of upper-tier homes, Oct 2026: Zillow's top-tier index, covering homes between the 65th and 95th percentile of value in the ZIP. Also used by the “Max upper-tier home value” filter</td><td>Percentile, lower is better</td><td>Zillow ZHVI top tier (ZIP)</td></tr>
 <tr><td>Income tax</td><td>Effective state + local tax at your income and filing status, after standard deduction</td><td>100 at 0%, 0 at ≥12%</td><td>Tax Foundation 2026 state brackets; city/county rates</td></tr>
 <tr><td>Capital gains tax</td><td>Top state long-term gains rate, after state exclusions, plus local where it applies</td><td>100 at 0%, 0 at ≥14%</td><td>Tax Foundation; state revenue departments</td></tr>
 <tr><td>Estate tax</td><td>Rough effective state estate or inheritance tax on your estate size (heirs assumed to be children)</td><td>100 at 0%, 0 at ≥16%</td><td>Tax Foundation; state statutes</td></tr>
@@ -74,8 +74,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <div class="scroll"><table>
 <thead><tr><th>Input</th><th class="n">Share of ZIPs</th><th class="n">Share of people</th><th>Fallback when missing</th></tr></thead>
 <tbody>
-<tr><td>Measured rent (Zillow ZORI)</td><td class="n">25%</td><td class="n">75%</td><td>County (else state) median rent-to-value ratio × home value; marked “estimated”</td></tr>
-<tr><td>Measured home value (Zillow ZHVI)</td><td class="n">83%</td><td class="n">99%</td><td>County (else state) median; marked “estimated”</td></tr>
+<tr><td>Measured rent (Zillow ZORI)</td><td class="n">25%</td><td class="n">75%</td><td>County (else state) median rent-to-value ratio × mid-tier home value; marked “estimated”</td></tr>
+<tr><td>Measured upper-tier home value (Zillow ZHVI top tier)</td><td class="n">84%</td><td class="n">99%</td><td>Mid-tier value × the county (else state) median top-to-mid ratio, marked “estimated from mid-tier” (133 ZIPs); with no Zillow value at all, the county (else state) median, marked “estimated from area” (5,165 ZIPs)</td></tr>
 <tr><td>City-level crime rate</td><td class="n">9%</td><td class="n">27%</td><td>State violent crime rate</td></tr>
 <tr><td>Metro housing-market data</td><td class="n">86%</td><td class="n">96%</td><td>Neutral score (50)</td></tr>
 <tr><td>Airport within 60 min</td><td class="n">42%</td><td class="n">74%</td><td>Fails the airport filter if it's on</td></tr>
@@ -86,6 +86,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <h2>Limits to keep in mind</h2>
 <ul>
 <li><b>Safety is coarse outside big cities.</b> 73% of residents get their state's average, so a safe suburb and a rough town in the same state score alike.</li>
+<li><b>The home value filter is a blunt tool above $3M.</b> It compares your cap with what upper-tier homes in a ZIP typically cost, not with the priciest listing or the cheapest way in. $1.5M hides 1,137 ZIPs (6.0% of residents), $3M hides 236 (1.0%), $5M hides 72 (0.2%) and $7M hides 28 (0.05%). A hidden ZIP can still have cheaper homes.</li>
 <li><b>Drive times are estimates</b> from straight-line distance, not road routing. Mountain and coastal areas are likely underestimated.</li>
 <li><b>Terrain is a proxy</b> from airfield elevations, not a full elevation model.</li>
 <li><b>Taxes are simplified.</b> State brackets are exact for 2026, but local taxes use typical rates (e.g. a 1% Pennsylvania earned-income tax). Estate tax uses an 80%-of-top-rate approximation. Ask a tax professional before acting.</li>
@@ -101,7 +102,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <h2>Sources</h2>
 <ul>
 <li>U.S. Census Bureau: American Community Survey 2020–2024 5-year (B01001); 2024 Gazetteer ZCTA file; 2020 cartographic ZCTA boundaries.</li>
-<li>Zillow Research: ZHVI (ZIP, mid-tier), ZORI (ZIP), metro for-sale inventory, sales count, median days to pending, mean sale-to-list. Data through Oct 2026.</li>
+<li>Zillow Research: ZHVI (ZIP, top tier; mid-tier to fill gaps and estimate rents), ZORI (ZIP), metro for-sale inventory, sales count, median days to pending, mean sale-to-list. Data through Oct 2026.</li>
 <li>HIFLD Next (Public Environmental Data Partners): Hospitals v1.1.0, trauma designations, open facilities only.</li>
 <li>Federal Aviation Administration: CY2025 Commercial Service Enplanements.</li>
 <li>OurAirports open data: airport coordinates and elevations.</li>
