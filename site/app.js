@@ -48,38 +48,17 @@ const snap = (v, opts) => opts.reduce((b, o) => Math.abs(o[0] - v) < Math.abs(b[
 let D, M, N, AP, score, pass, rank, order = [], map, sel = -1, GJ, anchorH = null, anchorKey = '';
 
 // ---- taxes ----
-function bracketTax(st, inc, fs) {
-  const T = M.tax[st]; if (!T) return 0;
-  const br = fs === 'm' ? T.m : T.s, sd = T.sd[fs === 'm' ? 1 : 0], x = Math.max(0, inc - sd);
-  let t = 0;
-  for (let k = 0; k < br.length; k++) { const lo = br[k][0], hi = k + 1 < br.length ? br[k+1][0] : Infinity; if (x > lo) t += (Math.min(x, hi) - lo) * br[k][1] / 100; }
-  return t;
-}
-function localTax(L, inc, fs, stTax) {
-  if (!L) return 0;
-  if (L.rate) return inc * L.rate / 100;
-  if (L.pct_of_state) return stTax * L.pct_of_state / 100;
-  if (L.pdx) { const t1 = fs === 'm' ? 200e3 : 125e3, t2 = fs === 'm' ? 400e3 : 250e3;
-    let t = Math.max(0, inc - t1) * 0.01;
-    if (L.pdx === 'mult') t += Math.max(0, Math.min(inc, t2) - t1) * 0.015 + Math.max(0, inc - t2) * 0.03;
-    return t; }
-  return 0;
-}
+const {bracketTax, localTax, estateTax, incScore, estScore, ESTATE} = Taxes;  // taxes.js
 const taxCache = new Map();
 function taxes(i) {
   const key = D.st[i] + '|' + D.loc[i];
   if (taxCache.has(key)) return taxCache.get(key);
   const st = D.st[i], L = D.loc[i] >= 0 ? M.local[D.loc[i]] : null;
-  const s = bracketTax(st, S.inc, S.fs), l = localTax(L, S.inc, S.fs, s);
+  const s = bracketTax(M.tax[st], S.inc, S.fs), l = localTax(L, S.inc, S.fs, s);
   const incRate = S.inc > 0 ? (s + l) / S.inc * 100 : 0;
   let cg = M.cg[st] || 0; if (L && (L.name === 'New York City' || /Maryland|Baltimore/.test(L.name))) cg += L.rate;
   if (L && L.pdx) cg += L.pdx === 'mult' ? 4 : 1;
-  const E = M.estate[st]; let est = 0;
-  if (E && S.estate > 0) { const [ex, top, kind] = E, X = S.estate; let t = 0;
-    if (kind === 'inheritance') t = Math.max(0, X - ex) * top / 100;
-    else if (kind === 'cliff') t = X <= ex ? 0 : X >= ex * 1.05 ? X * top / 100 * 0.8 : (X - ex) / (0.05 * ex) * X * top / 100 * 0.8;
-    else t = Math.max(0, X - ex) * top / 100 * 0.8;
-    est = t / X * 100; }
+  const E = ESTATE[st], est = S.estate > 0 ? estateTax(st, S.estate) / S.estate * 100 : 0;
   const r = {incRate, local: L, cg, est, estRule: E};
   taxCache.set(key, r); return r;
 }
@@ -111,8 +90,8 @@ function subs(i) {
     anchor: isNaN(h) ? null : clamp(100 * (1 - Math.log(Math.max(h, .75) / .75) / Math.log(10 / .75))),
     air: a.s, ski: Math.max(skiS(D.ski_m[i]), 0.6 * skiS(D.skl_m[i])), terr: D.terr_s[i],
     trauma: clamp(100 * (1 - Math.log(Math.max(D['tr' + S.trLvl + '_m'][i], 15) / 15) / Math.log(8))),
-    cost: D.rent_s[i], price: D.price_s[i], inc: clamp(100 - t.incRate / 12 * 100), cg: clamp(100 - t.cg / 14 * 100),
-    est: clamp(100 - t.est / 16 * 100), safe: D.safe_s[i], scar: D.scar_s[i] == null ? null : S.w.scar < 0 ? 100 - D.scar_s[i] : D.scar_s[i],
+    cost: D.rent_s[i], price: D.price_s[i], inc: incScore(t.incRate), cg: clamp(100 - t.cg / 14 * 100),
+    est: estScore(t.est), safe: D.safe_s[i], scar: D.scar_s[i] == null ? null : S.w.scar < 0 ? 100 - D.scar_s[i] : D.scar_s[i],
     _a: a, _t: t, _h: h };
 }
 function compute() {
@@ -234,13 +213,15 @@ function facts(i) {
     terr: [`${fmt(D.relief[i])} ft of elevation change within 25 mi`, 'Proxy from airfield elevations'],
     cost: [`${usd(D.rent[i])}/mo typical rent${D.rent_e[i] ? ' <span class="est">estimated</span>' : ''}`, `Zillow ZORI, ${M.month}`],
     price: [`${usd(D.zhvi[i])} typical home${D.zhvi_e[i] ? ' <span class="est">estimated</span>' : ''}${D.app5[i] != null ? ` · ${D.app5[i] > 0 ? '+' : ''}${D.app5[i]}% in 5 yrs` : ''}`, `Zillow ZHVI, ${M.month}`],
-    inc: [`${t.incRate.toFixed(1)}% effective at ${usdK(S.inc)}${L ? ' · incl. ' + esc(L.name) : ''}`, 'Tax Foundation 2026 brackets'],
+    inc: [`${t.incRate.toFixed(2)}% effective at ${usdK(S.inc)}${L ? ' · incl. ' + esc(L.name) : ''}`, 'Tax Foundation 2026 brackets'],
     cg: [`${t.cg.toFixed(1)}% top state${L && t.cg > (M.cg[D.st[i]] || 0) ? ' + local' : ''} rate`, 'Tax Foundation; state rules'],
-    est: [S.estate ? (E ? `~${t.est.toFixed(1)}% of a ${usdK(S.estate)} estate (${E[2]} tax)` : `No ${D.st[i]} estate or inheritance tax`) : 'Set an estate size to use this', 'Rough estimate'],
+    est: [S.estate ? (E ? `~${t.est.toFixed(2)}% of a ${usdK(S.estate)} estate (${E.kind} tax)` : `No ${D.st[i]} estate or inheritance tax`) : 'Set an estate size to use this', 'State schedules, deaths in late 2026'],
     safe: [`${fmt(D.viol[i])} violent crimes per 100k${D.crime_city[i] ? ' (city)' : ' (state average)'}`, 'FBI 2024'],
     scar: [D.mos[i] != null || D.dom[i] != null ? `${D.mos[i] ?? '—'} months of supply · ${D.dom[i] ?? '—'} days to pending · ${D.s2l[i] ?? '—'}% sale-to-list` : 'No metro market data', `Zillow, ${esc(D.metro[i] || 'no metro')}`],
     _s: s };
 }
+// Tax scores keep one decimal: high-tax states can sit within a point of each other
+const sc = (k, v) => v == null ? '—' : k === 'inc' || k === 'est' ? v.toFixed(1) : Math.round(v);
 function renderDet(i) {
   const f = facts(i), s = f._s, inCmp = S.cmp.includes(D.zip[i]);
   const p = pass[i] ? `Ranked #${fmt(rank[i] + 1)} of ${fmt(order.length)} for you` : 'Filtered out by your filters';
@@ -249,7 +230,7 @@ function renderDet(i) {
    <div class="big">${score[i].toFixed(1)}</div><div class="src">${p}</div>
    <div class="acts"><button class="btn small" id="dCmp">${inCmp ? 'Remove from compare' : 'Add to compare'}</button><button class="btn ghost small" id="dZoom">Zoom to</button></div>
    <h3>Factor scores (0–100, higher is better for you)</h3>
-   ${F.map(([k, l]) => { const v = s[k], w = S.w[k]; return `<div class="f"><div class="l"><span>${l}</span><span>${v == null ? '—' : Math.round(v)}</span></div>
+   ${F.map(([k, l]) => { const v = s[k], w = S.w[k]; return `<div class="f"><div class="l"><span>${l}</span><span>${sc(k, v)}</span></div>
      <div style="font-size:14px">${f[k][0]}</div><div class="bar2 ${w ? '' : 'off'}"><i style="width:${v ?? 0}%"></i></div><div class="src">${f[k][1]}${w ? ' · weight ' + w : ' · not weighted'}</div></div>`; }).join('')}`;
   $('#dCmp').addEventListener('click', () => toggleCmp(D.zip[i]));
   $('#dZoom').addEventListener('click', () => map.flyTo({center: [D.lng[i], D.lat[i]], zoom: 10}));
@@ -285,7 +266,7 @@ function compareView() {
   if (!ids.length) { openModal(`<h1 id="mTitle">Compare places</h1><p class="lede">Open any ZIP's details and press “Add to compare”. You can line up to four side by side.</p>`); return; }
   const fs = ids.map(facts);
   const best = k => { const v = fs.map(f => f._s[k] ?? -1); const m = Math.max(...v); return v.map(x => x === m && m >= 0 && ids.length > 1); };
-  const rows = F.map(([k, l]) => { const b = best(k); return `<tr><th>${l}${S.w[k] ? ` <span class="k1">w${S.w[k]}</span>` : ''}</th>${fs.map((f, j) => `<td class="${b[j] ? 'win' : ''}"><b>${f._s[k] == null ? '—' : Math.round(f._s[k])}</b><div class="k1">${f[k][0]}</div></td>`).join('')}</tr>`; }).join('');
+  const rows = F.map(([k, l]) => { const b = best(k); return `<tr><th>${l}${S.w[k] ? ` <span class="k1">w${S.w[k]}</span>` : ''}</th>${fs.map((f, j) => `<td class="${b[j] ? 'win' : ''}"><b>${sc(k, f._s[k])}</b><div class="k1">${f[k][0]}</div></td>`).join('')}</tr>`; }).join('');
   openModal(`<h1 id="mTitle">Compare places</h1><p class="lede">Scores use your current priorities. Shaded cells are the best in each row.</p>
    <div class="cmpwrap"><table class="cmp"><thead><tr><th></th>${ids.map((i, j) => `<th class="hd">${j + 1}. ${esc(D.city[i])}, ${esc(D.st[i])}<div class="k1">${esc(D.zip[i])}</div><button class="btn ghost small" data-rm="${esc(D.zip[i])}">Remove</button></th>`).join('')}</tr></thead>
    <tbody><tr class="tot"><th>Your score</th>${ids.map(i => `<td>${score[i].toFixed(1)}<div class="k1">${pass[i] ? '#' + fmt(rank[i] + 1) : 'filtered out'}</div></td>`).join('')}</tr>${rows}</tbody></table></div>

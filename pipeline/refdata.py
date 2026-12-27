@@ -39,16 +39,7 @@ CG_RULE = {
  "NH":("none",),
 }
 
-# State estate / inheritance taxes for deaths in 2026 (approximate).
-# (exemption $, top rate %, kind). Sources: Tax Foundation "Estate and Inheritance
-# Taxes by State" (2025-26); state statutes. Heirs assumed to be children.
-ESTATE = {
- "CT":(15_000_000,12,"estate"),"DC":(4_900_000,16,"estate"),"HI":(5_490_000,20,"estate"),"IL":(4_000_000,16,"estate"),
- "ME":(7_000_000,12,"estate"),"MD":(5_000_000,16,"estate"),"MA":(2_000_000,16,"estate"),"MN":(3_000_000,16,"estate"),
- "NY":(7_350_000,16,"cliff"),"OR":(1_000_000,16,"estate"),"RI":(1_830_000,16,"estate"),"VT":(5_000_000,16,"estate"),
- "WA":(3_000_000,35,"estate"),
- "PA":(0,4.5,"inheritance"),"NE":(100_000,1,"inheritance"),
-}
+# State estate / inheritance schedules live in site/taxes.js, next to the code that applies them.
 
 # Local income taxes (approximate flat rate on income). Keys: (state, county) or
 # (state, county, city). 'yonkers' is % of state tax. 'pdx' = Portland-area
