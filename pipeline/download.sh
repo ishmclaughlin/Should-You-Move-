@@ -15,3 +15,5 @@ curl -fsSLO https://www.faa.gov/airports/planning_capacity/passenger_allcargo_st
 curl -fsSL -o crime.wiki "https://en.wikipedia.org/w/index.php?title=List_of_United_States_cities_by_crime_rate&action=raw"
 curl -fsSL -o statecrime.wiki "https://en.wikipedia.org/w/index.php?title=List_of_U.S._states_and_territories_by_violent_crime_rate&action=raw"
 curl -fsSL -o inc2026.html https://taxfoundation.org/data/all/state/state-income-tax-rates-2026/
+curl -fsSL -o normals.tgz https://noaa-normals-pds.s3.amazonaws.com/normals-annualseasonal/1991-2020/archive/us-climate-normals_1991-2020_v1.0.1_annualseasonal_multivariate_by-station_c20230404.tar.gz
+mkdir -p normals && tar xzf normals.tgz -C normals
