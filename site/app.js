@@ -114,10 +114,10 @@ const climS = i => { const h = heatS(i), c = coldS(i); return h == null || c == 
 function subs(i) {
   const t = taxes(i), a = airFor(i), h = anchorHours()[i];
   return { scene: D.scene_s[i], dens: S.w.dens < 0 ? 100 - D.dens_s[i] : D.dens_s[i],
+    clim: climS(i),
     anchor: isNaN(h) ? null : clamp(100 * (1 - Math.log(Math.max(h, .75) / .75) / Math.log(10 / .75))),
     air: a.s, ski: Math.max(skiS(D.ski_m[i]), 0.6 * skiS(D.skl_m[i])), terr: D.terr_s[i],
     trauma: clamp(100 * (1 - Math.log(Math.max(D['tr' + S.trLvl + '_m'][i], 15) / 15) / Math.log(8))),
-    clim: climS(i),
     cost: D.rent_s[i], price: D.price_s[i], inc: clamp(100 - t.incRate / 12 * 100), cg: clamp(100 - t.cg / 14 * 100),
     est: clamp(100 - t.est / 16 * 100), safe: D.safe_s[i], scar: D.scar_s[i] == null ? null : S.w.scar < 0 ? 100 - D.scar_s[i] : D.scar_s[i],
     _a: a, _t: t, _h: h };

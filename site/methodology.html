@@ -71,9 +71,6 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Housing scarcity</td><td>Metro months of supply (listings ÷ monthly sales), days to pending, sale-to-list ratio</td><td>Average of three percentiles</td><td>Zillow metro market data, Aug–Oct 2026</td></tr>
 </tbody></table></div>
 
-<h3>How weather stations map to ZIPs</h3>
-<p>Each ZIP blends up to 8 stations within 60 miles. Closer stations count more, and a station 1,000 ft higher or lower counts half as much. Readings are moved to the ZIP's elevation first: 4°F per 1,000 ft for summer highs and 1.5°F for winter lows. The ZIP's elevation is the lower of its centre and its postal town, because homes in mountain ZIPs are mostly in the valley. Predicting each station from its neighbours this way misses by 1.1°F for summer highs and 1.7°F for winter lows on average.</p>
-
 <h2>Data coverage</h2>
 <p>Coverage by ZIP count understates it, because the gaps are mostly in small rural ZIPs. Weighted by residents:</p>
 <div class="scroll"><table>
@@ -88,6 +85,9 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Weather station within 20 mi</td><td class="n">98.5%</td><td class="n">99.7%</td><td>Stations up to 60 mi away (99.99% of people); beyond that, neutral score (50), all in Alaska</td></tr>
 <tr><td>Local income tax applied</td><td class="n">17%</td><td class="n">17%</td><td>None (most places have no local income tax)</td></tr>
 </tbody></table></div>
+
+<h3>How weather stations map to ZIPs</h3>
+<p>Each ZIP blends up to 8 stations within 60 miles. Closer stations count more, and a station 1,000 ft higher or lower counts half as much. Readings are moved to the ZIP's elevation first: 4°F per 1,000 ft for summer highs and 1.5°F for winter lows. The ZIP's elevation is the lower of its centre and its postal town, because homes in mountain ZIPs are mostly in the valley. Predicting each station from its neighbours this way misses by 1.1°F for summer highs and 1.7°F for winter lows on average.</p>
 
 <h2>Limits to keep in mind</h2>
 <ul>
