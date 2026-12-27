@@ -13,12 +13,13 @@ See [`site/methodology.html`](site/methodology.html) for formulas, sources and c
 
 ```
 site/            static site served by GitHub Pages
+  taxes.js       income and estate tax math, state estate tax schedules (review every January)
   data/          data.json (factors), zips.topo.json (boundaries), states.topo.json
 pipeline/        rebuilds site/data from public sources
   download.sh    fetch raw inputs (Census, Zillow, FAA, OurAirports, FBI via Wikipedia, Tax Foundation)
   build.py       compute per-ZIP factors -> site/data/data.json
   boundaries.sh  simplify ZIP boundaries -> site/data/zips.topo.json
-  refdata.py     hand-maintained tables: ski areas, capital-gains & estate rules, local taxes, anchor cities
+  refdata.py     hand-maintained tables: ski areas, capital-gains rules, local taxes, anchor cities
 ```
 
 ## Refresh the data
@@ -30,6 +31,12 @@ pipeline/download.sh && python3 pipeline/build.py && pipeline/boundaries.sh
 ```
 
 Commit `site/data` and push to `main`; the Pages workflow redeploys.
+
+## Test
+
+```bash
+npm test   # tax math; needs Node 22+, no install
+```
 
 ## Run locally
 

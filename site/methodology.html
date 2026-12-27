@@ -61,12 +61,34 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Hills & mountains</td><td>Elevation range of airfields within 25 mi</td><td>Percentile</td><td>OurAirports (a proxy for terrain)</td></tr>
 <tr><td>Rent</td><td>Typical monthly rent, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZORI (ZIP)</td></tr>
 <tr><td>Home prices</td><td>Typical home value, mid-tier, Oct 2026</td><td>Percentile, lower is better</td><td>Zillow ZHVI (ZIP)</td></tr>
-<tr><td>Income tax</td><td>Effective state + local tax at your income and filing status, after standard deduction</td><td>100 at 0%, 0 at ≥12%</td><td>Tax Foundation 2026 state brackets; city/county rates</td></tr>
+<tr><td>Income tax</td><td>Effective state + local tax at your income and filing status, after standard deduction</td><td>100 at 0%, 0 at 15%, just above the highest combined rate (New York City, 14.8%)</td><td>Tax Foundation 2026 state brackets; city/county rates</td></tr>
 <tr><td>Capital gains tax</td><td>Top state long-term gains rate, after state exclusions, plus local where it applies</td><td>100 at 0%, 0 at ≥14%</td><td>Tax Foundation; state revenue departments</td></tr>
-<tr><td>Estate tax</td><td>Rough effective state estate or inheritance tax on your estate size (heirs assumed to be children)</td><td>100 at 0%, 0 at ≥16%</td><td>Tax Foundation; state statutes</td></tr>
+<tr><td>Estate tax</td><td>Effective state estate or inheritance tax on your estate size, from each state's own schedule (heirs assumed to be children)</td><td>100 at 0%, 0 at 20%, the highest state bracket</td><td>State tax agencies and statutes, listed below</td></tr>
 <tr><td>Safety</td><td>Violent crimes per 100k: city rate for the 200 largest cities, else the state rate</td><td>Percentile, lower is better</td><td>FBI UCR 2024 (via Wikipedia tables)</td></tr>
 <tr><td>Trauma care</td><td>Drive minutes to the nearest open trauma center at the level you choose (Level I; I–II; or I–III). Pediatric-only centers count one level lower; state-specific designations count as Level IV</td><td>100 at ≤15 min, 0 at ≥2 h (log scale)</td><td>HIFLD Next Hospitals v1.1.0 (2026): 2,340 trauma centers, incl. 278 Level I and 387 Level II</td></tr>
 <tr><td>Housing scarcity</td><td>Metro months of supply (listings ÷ monthly sales), days to pending, sale-to-list ratio</td><td>Average of three percentiles</td><td>Zillow metro market data, Aug–Oct 2026</td></tr>
+</tbody></table></div>
+
+<h2>Estate tax by state</h2>
+<p>Share of the whole estate paid to the state, for a resident who dies in the second half of 2026 with everything in that state, leaving it to children. No spouse, charity, lifetime gifts or trusts, and no offset for federal estate tax. States not listed charge children nothing.</p>
+<div class="scroll"><table>
+<thead><tr><th>State</th><th>Rule used</th><th class="n">$30M</th><th class="n">$75M</th><th class="n">$150M</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td>CT</td><td>12% over $15M; total tax capped at $15M</td><td class="n">6.0%</td><td class="n">9.6%</td><td class="n">10.0%</td><td><a href="https://portal.ct.gov/drs/individuals/individual-income-tax-portal/estate-and-gift-taxes/tax-information">CT DRS</a></td></tr>
+<tr><td>DC</td><td>11.2–16% over $4,988,400</td><td class="n">12.9%</td><td class="n">14.8%</td><td class="n">15.4%</td><td><a href="https://otr.cfo.dc.gov/sites/default/files/dc/sites/otr/publication/attachments/2026_D-76_v1.0_final.pdf">DC OTR, 2026 D-76</a></td></tr>
+<tr><td>HI</td><td>10–20% after a $5.49M exclusion</td><td class="n">14.3%</td><td class="n">17.7%</td><td class="n">18.9%</td><td><a href="https://data.capitol.hawaii.gov/hrscurrent/Vol04_Ch0201-0257/HRS0236E/HRS_0236E-0008.htm">HRS § 236E-8</a></td></tr>
+<tr><td>IL</td><td>Pre-2002 federal credit table (up to 16%) with a $4M exclusion; the tax is deducted from its own base</td><td class="n">12.3%</td><td class="n">13.2%</td><td class="n">13.5%</td><td><a href="https://illinoisattorneygeneral.gov/Page-Attachments/EstateTaxInstructionFactSheet.pdf">IL Attorney General</a></td></tr>
+<tr><td>ME</td><td>8%, 10%, 12% over $7.16M</td><td class="n">8.5%</td><td class="n">10.6%</td><td class="n">11.3%</td><td><a href="https://www.maine.gov/revenue/sites/maine.gov.revenue/files/inline-files/26_706ME_instructions.pdf">Maine 706ME instructions</a></td></tr>
+<tr><td>MD</td><td>Lesser of the pre-2002 federal credit and 16% over $5M</td><td class="n">13.3%</td><td class="n">14.9%</td><td class="n">15.5%</td><td><a href="https://www.marylandcomptroller.gov/content/dam/mdcomp/tax/forms/2026/met-1.pdf">MD Form MET-1</a></td></tr>
+<tr><td>MA</td><td>Pre-2002 federal credit less $99,600 (nothing due up to $2M)</td><td class="n">13.9%</td><td class="n">15.2%</td><td class="n">15.6%</td><td><a href="https://www.mass.gov/info-details/massachusetts-estate-tax-guide">MA estate tax guide</a></td></tr>
+<tr><td>MN</td><td>13–16% after a $3M exclusion</td><td class="n">13.5%</td><td class="n">15.0%</td><td class="n">15.5%</td><td><a href="https://www.revenue.state.mn.us/sites/default/files/2026-10/m706-inst-26.pdf">MN M706 instructions</a></td></tr>
+<tr><td>NE</td><td>Inheritance tax: 1% over $100,000 per child (one child assumed)</td><td class="n">1.0%</td><td class="n">1.0%</td><td class="n">1.0%</td><td><a href="https://nebraskalegislature.gov/laws/statutes.php?statute=77-2004">Neb. Rev. Stat. 77-2004</a></td></tr>
+<tr><td>NY</td><td>3.06–16%. $7.35M exclusion phases out by 105% of that amount, after which the whole estate is taxed</td><td class="n">14.2%</td><td class="n">15.3%</td><td class="n">15.6%</td><td><a href="https://www.nysenate.gov/legislation/laws/TAX/952">NY Tax Law § 952</a></td></tr>
+<tr><td>OR</td><td>10–16% over $1M</td><td class="n">14.3%</td><td class="n">15.3%</td><td class="n">15.7%</td><td><a href="https://www.oregon.gov/dor/forms/FormsPubs/form-or-706-inst_104-001-1_2026.pdf">OR-706 instructions</a></td></tr>
+<tr><td>PA</td><td>Inheritance tax: 4.5% to children, no exemption</td><td class="n">4.5%</td><td class="n">4.5%</td><td class="n">4.5%</td><td><a href="https://www.pa.gov/agencies/revenue/resources/tax-types-and-information/inheritance-tax.html">PA Dept. of Revenue</a></td></tr>
+<tr><td>RI</td><td>Pre-2002 federal credit less $87,940 (nothing due up to $1,838,056)</td><td class="n">13.9%</td><td class="n">15.2%</td><td class="n">15.6%</td><td><a href="https://tax.ri.gov/sites/g/files/xkgbur541/files/2025-12/ADV_2025_27_Estate_Updates.pdf">RI Advisory 2025-27</a></td></tr>
+<tr><td>VT</td><td>16% over $5M</td><td class="n">13.3%</td><td class="n">14.9%</td><td class="n">15.5%</td><td><a href="https://legislature.vermont.gov/statutes/section/32/190/07442a">32 V.S.A. § 7442a</a></td></tr>
+<tr><td>WA</td><td>10–20% after a $3M exclusion, for deaths from July 1, 2026</td><td class="n">17.0%</td><td class="n">18.8%</td><td class="n">19.4%</td><td><a href="https://dor.wa.gov/taxes-rates/other-taxes/estate-tax-tables">WA Dept. of Revenue</a></td></tr>
 </tbody></table></div>
 
 <h2>Data coverage</h2>
@@ -88,7 +110,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <li><b>Safety is coarse outside big cities.</b> 73% of residents get their state's average, so a safe suburb and a rough town in the same state score alike.</li>
 <li><b>Drive times are estimates</b> from straight-line distance, not road routing. Mountain and coastal areas are likely underestimated.</li>
 <li><b>Terrain is a proxy</b> from airfield elevations, not a full elevation model.</li>
-<li><b>Taxes are simplified.</b> State brackets are exact for 2026, but local taxes use typical rates (e.g. a 1% Pennsylvania earned-income tax). Estate tax uses an 80%-of-top-rate approximation. Ask a tax professional before acting.</li>
+<li><b>Taxes are simplified.</b> State brackets are the 2026 schedules, but local taxes use typical rates (e.g. a 1% Pennsylvania earned-income tax). New York also takes back the benefit of its lower brackets from high earners; that isn’t modelled, so its income tax is understated. Estate tax ignores planning, deductions and property in other states. Ask a tax professional before acting.</li>
 <li><b>Trauma levels are as reported to HIFLD</b>, which mixes ACS-verified and state-designated levels; a few states report none, so their hospitals score by the nearest listed center.</li>
 <li><b>No climate factor yet.</b> Summer heat, winters and natural-hazard risk aren't scored, which flatters hot desert metros such as Las Vegas and Phoenix.</li>
 <li><b>No school data yet.</b> There is no free, nationwide ZIP-level school measure good enough to include.</li>
@@ -106,7 +128,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <li>Federal Aviation Administration: CY2025 Commercial Service Enplanements.</li>
 <li>OurAirports open data: airport coordinates and elevations.</li>
 <li>FBI Uniform Crime Reporting 2024, via Wikipedia: “List of United States cities by crime rate” and “List of U.S. states and territories by violent crime rate”.</li>
-<li>Tax Foundation: “State Individual Income Tax Rates and Brackets, 2026”; state capital gains and estate/inheritance tax summaries.</li>
+<li>Tax Foundation: “State Individual Income Tax Rates and Brackets, 2026”; state capital gains and estate/inheritance tax summaries. Estate schedules come from the state sources linked above.</li>
 <li>Basemap © OpenStreetMap contributors, via OpenFreeMap.</li>
 </ul>
 </main>

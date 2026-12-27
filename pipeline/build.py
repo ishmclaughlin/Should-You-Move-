@@ -6,7 +6,7 @@ import numpy as np, pandas as pd
 from scipy.spatial import cKDTree
 import zipcodes
 sys.path.insert(0, os.path.dirname(__file__))
-from refdata import SKI, CG_RULE, ESTATE, LOCAL, ANCHORS, LOCAL_HILLS
+from refdata import SKI, CG_RULE, LOCAL, ANCHORS, LOCAL_HILLS
 
 R = os.path.join(os.path.dirname(__file__), 'raw')
 OUT = os.path.join(os.path.dirname(__file__), '..', 'site', 'data')
@@ -310,7 +310,7 @@ D = {k: col(k, nd) for k, nd in [('zip',None),('city',None),('st',None),('county
 D['rent_e'] = [1 if v else 0 for v in D['rent_e']]; D['zhvi_e'] = [1 if v else 0 for v in D['zhvi_e']]
 D['air'] = air
 meta = dict(n=N, month=LAST_MONTH, airports=AP, ski=[s[0] for s in SKI], hosp=HOSP, hosp_date='HIFLD Next Hospitals v1.1.0 (2026-04)', anchors=ANCHORS, tax=TAX, cg=CG,
-            estate={k: list(v) for k, v in ESTATE.items()}, local=LOC, built=pd.Timestamp.now().strftime('%Y-%m-%d'))
+            local=LOC, built=pd.Timestamp.now().strftime('%Y-%m-%d'))
 json.dump({'meta': meta, 'd': D}, open(f'{OUT}/data.json', 'w'), separators=(',', ':'))
 g[['zip']].to_csv(os.path.join(os.path.dirname(__file__), 'zips_kept.csv'), index=False)
 print('stats: rent est %.0f%%, zhvi est %.0f%%, city crime %.0f%%, no scarcity %.0f%%, no airport<=120 %.0f%%' % (
