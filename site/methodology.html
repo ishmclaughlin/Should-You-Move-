@@ -16,6 +16,7 @@ a{color:var(--teal)}
 .bar a.btn{margin-left:auto;background:var(--teal);color:#fff;padding:8px 16px;border-radius:999px;text-decoration:none;font-weight:600}
 main{max-width:860px;margin:0 auto;padding:clamp(24px,5vw,56px) max(5vw,16px) 80px}
 h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;text-wrap:balance}
+h3{font-size:18px;margin:28px 0 6px}
 h2{font-size:24px;margin:44px 0 8px;letter-spacing:-.01em}
 .lede{font-size:19px;color:var(--mute);max-width:66ch}
 p,li{max-width:70ch}
@@ -37,11 +38,11 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <div class="bar"><a class="brand" href="./">Should you move?</a><a class="btn" href="./">Open the map</a></div>
 <main>
 <h1>How the ranking works</h1>
-<p class="lede">Every U.S. ZIP code gets a 0–100 score on each of 14 factors. Your weights combine them into one score, and the map shades each ZIP by where it ranks among those that pass your filters.</p>
+<p class="lede">Every U.S. ZIP code gets a 0–100 score on each of 15 factors. Your weights combine them into one score, and the map shades each ZIP by where it ranks among those that pass your filters.</p>
 
 <div class="kpis">
  <div class="kpi"><b>33,642</b><span>ZIP code areas (Census ZCTAs), 50 states + DC</span></div>
- <div class="kpi"><b>14</b><span>factors you can weight from 0 to 10</span></div>
+ <div class="kpi"><b>15</b><span>factors you can weight from 0 to 10</span></div>
  <div class="kpi"><b>Oct 2026</b><span>latest housing data (Zillow)</span></div>
  <div class="kpi"><b>335M</b><span>residents covered (ACS 2020–24)</span></div>
 </div>
@@ -66,8 +67,12 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Estate tax</td><td>Rough effective state estate or inheritance tax on your estate size (heirs assumed to be children)</td><td>100 at 0%, 0 at ≥16%</td><td>Tax Foundation; state statutes</td></tr>
 <tr><td>Safety</td><td>Violent crimes per 100k: city rate for the 200 largest cities, else the state rate</td><td>Percentile, lower is better</td><td>FBI UCR 2024 (via Wikipedia tables)</td></tr>
 <tr><td>Trauma care</td><td>Drive minutes to the nearest open trauma center at the level you choose (Level I; I–II; or I–III). Pediatric-only centers count one level lower; state-specific designations count as Level IV</td><td>100 at ≤15 min, 0 at ≥2 h (log scale)</td><td>HIFLD Next Hospitals v1.1.0 (2026): 2,340 trauma centers, incl. 278 Level I and 387 Level II</td></tr>
+<tr><td>Climate</td><td>Average daily high in June–August and average daily low in December–February. Choose to avoid summer heat, winter cold or both</td><td>Heat: 100 at ≤80°F, 0 at ≥105°F. Cold: 100 at ≥45°F, 0 at ≤5°F. “Both” averages the two</td><td>NOAA U.S. Climate Normals 1991–2020: 7,306 stations</td></tr>
 <tr><td>Housing scarcity</td><td>Metro months of supply (listings ÷ monthly sales), days to pending, sale-to-list ratio</td><td>Average of three percentiles</td><td>Zillow metro market data, Aug–Oct 2026</td></tr>
 </tbody></table></div>
+
+<h3>How weather stations map to ZIPs</h3>
+<p>Each ZIP blends up to 8 stations within 60 miles. Closer stations count more, and a station 1,000 ft higher or lower counts half as much. Readings are moved to the ZIP's elevation first: 4°F per 1,000 ft for summer highs and 1.5°F for winter lows. The ZIP's elevation is the lower of its centre and its postal town, because homes in mountain ZIPs are mostly in the valley. Predicting each station from its neighbours this way misses by 1.1°F for summer highs and 1.7°F for winter lows on average.</p>
 
 <h2>Data coverage</h2>
 <p>Coverage by ZIP count understates it, because the gaps are mostly in small rural ZIPs. Weighted by residents:</p>
@@ -80,6 +85,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <tr><td>Metro housing-market data</td><td class="n">86%</td><td class="n">96%</td><td>Neutral score (50)</td></tr>
 <tr><td>Airport within 60 min</td><td class="n">42%</td><td class="n">74%</td><td>Fails the airport filter if it's on</td></tr>
 <tr><td>Level I trauma center within 30 min</td><td class="n">27%</td><td class="n">57%</td><td>Scored by longer drive (75% of people are within 60 min)</td></tr>
+<tr><td>Weather station within 20 mi</td><td class="n">98.5%</td><td class="n">99.7%</td><td>Stations up to 60 mi away (99.99% of people); beyond that, neutral score (50), all in Alaska</td></tr>
 <tr><td>Local income tax applied</td><td class="n">17%</td><td class="n">17%</td><td>None (most places have no local income tax)</td></tr>
 </tbody></table></div>
 
@@ -90,7 +96,7 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <li><b>Terrain is a proxy</b> from airfield elevations, not a full elevation model.</li>
 <li><b>Taxes are simplified.</b> State brackets are exact for 2026, but local taxes use typical rates (e.g. a 1% Pennsylvania earned-income tax). Estate tax uses an 80%-of-top-rate approximation. Ask a tax professional before acting.</li>
 <li><b>Trauma levels are as reported to HIFLD</b>, which mixes ACS-verified and state-designated levels; a few states report none, so their hospitals score by the nearest listed center.</li>
-<li><b>No climate factor yet.</b> Summer heat, winters and natural-hazard risk aren't scored, which flatters hot desert metros such as Las Vegas and Phoenix.</li>
+<li><b>Climate covers average temperature only.</b> Humidity, snowfall, smoke, storms and natural-hazard risk aren't scored, so humid Gulf Coast summers look milder than they feel. Normals describe 1991–2020, and recent summers have often been hotter.</li>
 <li><b>No school data yet.</b> There is no free, nationwide ZIP-level school measure good enough to include.</li>
 </ul>
 <p class="note">This tool is for exploring, not advice. Check any shortlisted place in person and with local data.</p>
@@ -103,6 +109,8 @@ code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
 <li>U.S. Census Bureau: American Community Survey 2020–2024 5-year (B01001); 2024 Gazetteer ZCTA file; 2020 cartographic ZCTA boundaries.</li>
 <li>Zillow Research: ZHVI (ZIP, mid-tier), ZORI (ZIP), metro for-sale inventory, sales count, median days to pending, mean sale-to-list. Data through Oct 2026.</li>
 <li>HIFLD Next (Public Environmental Data Partners): Hospitals v1.1.0, trauma designations, open facilities only.</li>
+<li>NOAA National Centers for Environmental Information: <a href="https://www.ncei.noaa.gov/products/climate-normals">U.S. Climate Normals 1991–2020</a>, annual/seasonal by station, via the <a href="https://registry.opendata.aws/noaa-climate-normals/">NOAA Open Data mirror</a>.</li>
+<li>ZIP elevations: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles on AWS</a> (Mapzen/Tilezen; U.S. data from USGS 3DEP).</li>
 <li>Federal Aviation Administration: CY2025 Commercial Service Enplanements.</li>
 <li>OurAirports open data: airport coordinates and elevations.</li>
 <li>FBI Uniform Crime Reporting 2024, via Wikipedia: “List of United States cities by crime rate” and “List of U.S. states and territories by violent crime rate”.</li>

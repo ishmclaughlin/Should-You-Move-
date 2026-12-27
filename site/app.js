@@ -24,18 +24,20 @@ const F = [
  ['safe','Safety',0,'Violent crime per 100k (FBI 2024): city where available, else state'],
  ['scar','Housing scarcity',1,'Right: tight markets that hold value. Left: loose markets, easier to buy'],
  ['trauma','Trauma care',0,'Drive time to the nearest trauma center at the level you pick (HIFLD hospitals)'],
+ ['clim','Climate',0,'Mild summers and winters score best: average summer high and winter low (NOAA 1991–2020)'],
 ];
 const KEYS = F.map(f => f[0]);
 const PRESETS = {
- balanced: {label:'Balanced', w:{scene:4,dens:0,anchor:0,air:4,ski:1,terr:2,cost:5,price:3,inc:3,cg:1,est:0,safe:5,scar:0,trauma:2}},
- move20: {label:'The 20-Year Move (creator’s picks)', w:{scene:6,dens:0,anchor:6,air:4,ski:2,terr:2,cost:4,price:0,inc:3,cg:1,est:1,safe:2,scar:0,trauma:3}, s:{anchor:0,inc:2e6,fs:'m',hub:2,drive:60}},
- budget: {label:'Budget first', w:{scene:2,dens:0,anchor:0,air:2,ski:0,terr:1,cost:9,price:8,inc:5,cg:0,est:0,safe:5,scar:-3,trauma:1}},
- outdoors: {label:'Outdoors first', w:{scene:2,dens:-4,anchor:0,air:3,ski:8,terr:8,cost:3,price:2,inc:2,cg:0,est:0,safe:4,scar:0,trauma:2}},
- city: {label:'City life', w:{scene:9,dens:6,anchor:0,air:6,ski:0,terr:0,cost:3,price:0,inc:2,cg:0,est:0,safe:3,scar:0,trauma:1}},
- retire: {label:'Retire well', w:{scene:0,dens:-3,anchor:0,air:4,ski:0,terr:2,cost:4,price:3,inc:4,cg:6,est:6,safe:8,scar:2,trauma:7}, s:{estate:30e6}},
+ balanced: {label:'Balanced', w:{scene:4,dens:0,anchor:0,air:4,ski:1,terr:2,cost:5,price:3,inc:3,cg:1,est:0,safe:5,scar:0,trauma:2,clim:3}},
+ move20: {label:'The 20-Year Move (creator’s picks)', w:{scene:6,dens:0,anchor:6,air:4,ski:2,terr:2,cost:4,price:0,inc:3,cg:1,est:1,safe:2,scar:0,trauma:3,clim:3}, s:{anchor:0,inc:2e6,fs:'m',hub:2,drive:60}},
+ budget: {label:'Budget first', w:{scene:2,dens:0,anchor:0,air:2,ski:0,terr:1,cost:9,price:8,inc:5,cg:0,est:0,safe:5,scar:-3,trauma:1,clim:1}},
+ outdoors: {label:'Outdoors first', w:{scene:2,dens:-4,anchor:0,air:3,ski:8,terr:8,cost:3,price:2,inc:2,cg:0,est:0,safe:4,scar:0,trauma:2,clim:3}},
+ city: {label:'City life', w:{scene:9,dens:6,anchor:0,air:6,ski:0,terr:0,cost:3,price:0,inc:2,cg:0,est:0,safe:3,scar:0,trauma:1,clim:2}},
+ retire: {label:'Retire well', w:{scene:0,dens:-3,anchor:0,air:4,ski:0,terr:2,cost:4,price:3,inc:4,cg:6,est:6,safe:8,scar:2,trauma:7,clim:5}, s:{estate:30e6}},
 };
-const DEF = {w:{...PRESETS.balanced.w}, anchor:-1, inc:2e6, fs:'m', estate:0, drive:60, hub:2, airOn:true, maxRent:0, maxPrice:0, cmp:[], trLvl:2};
+const DEF = {w:{...PRESETS.balanced.w}, anchor:-1, inc:2e6, fs:'m', estate:0, drive:60, hub:2, airOn:true, maxRent:0, maxPrice:0, cmp:[], trLvl:2, clim:0};
 let S = structuredClone(DEF);
+const CLIMS = [[0, 'Both'], [1, 'Summer heat'], [2, 'Winter cold']];
 const HUBR = {S:1, M:2, L:3};
 const RAMP = ['#efe7d6','#d2e2cf','#9fcdbd','#5dae9f','#228680','#0a524e'];
 const BINS = [[0,.35,'Bottom 35%'],[.35,.65,'Middle 30%'],[.65,.85,'Top 35%'],[.85,.95,'Top 15%'],[.95,.99,'Top 5%'],[.99,1.01,'Top 1%']];
@@ -105,12 +107,17 @@ function airFor(i) { let sum = 0, best = null;
   return {sum, best, s: sum > 0 ? clamp((Math.log10(sum) - 6) / 2 * 100) : 0}; }
 
 const skiS = m => clamp(100 * (1 - Math.log(Math.max(m, 20) / 20) / Math.log(24)));
+// Climate: summer high 100 at <=80°F, 0 at >=105°F; winter low 100 at >=45°F, 0 at <=5°F. No station nearby: null
+const heatS = i => D.heat[i] == null ? null : clamp((105 - D.heat[i]) / 25 * 100);
+const coldS = i => D.cold[i] == null ? null : clamp((D.cold[i] - 5) / 40 * 100);
+const climS = i => { const h = heatS(i), c = coldS(i); return h == null || c == null ? null : S.clim === 1 ? h : S.clim === 2 ? c : (h + c) / 2; };
 function subs(i) {
   const t = taxes(i), a = airFor(i), h = anchorHours()[i];
   return { scene: D.scene_s[i], dens: S.w.dens < 0 ? 100 - D.dens_s[i] : D.dens_s[i],
     anchor: isNaN(h) ? null : clamp(100 * (1 - Math.log(Math.max(h, .75) / .75) / Math.log(10 / .75))),
     air: a.s, ski: Math.max(skiS(D.ski_m[i]), 0.6 * skiS(D.skl_m[i])), terr: D.terr_s[i],
     trauma: clamp(100 * (1 - Math.log(Math.max(D['tr' + S.trLvl + '_m'][i], 15) / 15) / Math.log(8))),
+    clim: climS(i),
     cost: D.rent_s[i], price: D.price_s[i], inc: clamp(100 - t.incRate / 12 * 100), cg: clamp(100 - t.cg / 14 * 100),
     est: clamp(100 - t.est / 16 * 100), safe: D.safe_s[i], scar: D.scar_s[i] == null ? null : S.w.scar < 0 ? 100 - D.scar_s[i] : D.scar_s[i],
     _a: a, _t: t, _h: h };
@@ -137,17 +144,20 @@ function toHash() {
   p.set('i', S.inc); p.set('f', S.fs); if (S.estate) p.set('e', S.estate);
   p.set('d', S.drive); p.set('h', S.hub); if (!S.airOn) p.set('ao', 0);
   if (S.trLvl !== 2) p.set('tl', S.trLvl);
+  if (S.clim) p.set('cl', S.clim);
   if (S.maxRent) p.set('r', S.maxRent); if (S.maxPrice) p.set('p', S.maxPrice);
   if (S.cmp.length) p.set('c', S.cmp.join('.')); if (sel >= 0) p.set('z', D.zip[sel]);
   return p.toString();
 }
 function fromHash(h) {
   const p = new URLSearchParams(h.replace(/^#/, '')); if (!p.has('w')) return false;
-  const w = p.get('w').split('.').map(Number); KEYS.forEach((k, j) => { if (Number.isFinite(w[j])) S.w[k] = Math.max(F[j][2] ? -10 : 0, Math.min(10, w[j])); });
+  const w = p.get('w').split('.').map(Number);
+  S.w.clim = 0;  // links made before the climate factor have no weight for it, and must keep their ranking
+  KEYS.forEach((k, j) => { if (Number.isFinite(w[j])) S.w[k] = Math.max(F[j][2] ? -10 : 0, Math.min(10, w[j])); });
   const num = (k, d) => p.has(k) && Number.isFinite(+p.get(k)) ? +p.get(k) : d;
   S.anchor = Math.min(num('a', -1), M ? M.anchors.length - 1 : 99); S.inc = num('i', DEF.inc); S.fs = p.get('f') === 's' ? 's' : 'm';
   S.estate = num('e', 0); S.drive = num('d', 60); S.hub = num('h', 2); S.airOn = p.get('ao') !== '0';
-  S.trLvl = [1, 2, 3].includes(num('tl', 2)) ? num('tl', 2) : 2; S.maxRent = num('r', 0); S.maxPrice = num('p', 0); S.cmp = (p.get('c') || '').split('.').filter(z => /^\d{5}$/.test(z)).slice(0, 4);
+  S.trLvl = [1, 2, 3].includes(num('tl', 2)) ? num('tl', 2) : 2; S.clim = [1, 2].includes(num('cl', 0)) ? num('cl', 0) : 0; S.maxRent = num('r', 0); S.maxPrice = num('p', 0); S.cmp = (p.get('c') || '').split('.').filter(z => /^\d{5}$/.test(z)).slice(0, 4);
   S.inc = snap(S.inc, INCOMES); S.estate = S.estate > 0 ? snap(S.estate, ESTATES.slice(1)) : 0;
   S.maxPrice = S.maxPrice > 0 && S.maxPrice < 10e6 ? snap(S.maxPrice, PRICES.slice(0, -1).map(v => [v])) : 0;
   S._z = p.get('z'); return true;
@@ -178,6 +188,7 @@ function controls() {
    <div><span class="lab">Filing</span>${seg('fs', [['s', 'Single'], ['m', 'Married']], S.fs)}</div></div>
   <div class="f"><label class="lab" for="estate">Estate size (for estate tax)</label>${sel_('estate', ESTATES, S.estate)}</div>
   <div class="f"><span class="lab">Trauma center you want nearby</span>${seg('trLvl', [[1, 'Level I'], [2, 'Level I–II'], [3, 'Level I–III']], S.trLvl)}<p>Level I: full-service, 24/7 surgeons, research. Level II: nearly the same care. Level III: stabilizes and transfers.</p></div>
+  <div class="f"><span class="lab">Weather you want to avoid</span>${seg('clim', CLIMS, S.clim)}<p>Sets what the Climate factor scores. “Both” averages the two.</p></div>
   <h3>Filters</h3>
   <div class="row"><span>Must have an airport within reach</span><button class="sw" role="switch" id="airOn" aria-checked="${S.airOn}" aria-label="Airport filter"></button></div>
   <div class="f"><div class="l"><label for="drive">Max drive to airport</label><output id="dv">${S.drive} min</output></div>
@@ -231,6 +242,7 @@ function facts(i) {
     air: [ap ? `${(a.sum / 1e6).toFixed(1)}M yearly passengers in reach · nearest: ${esc(ap[0][0])} (${ap[1]} min)` : 'No qualifying airport within your limit', 'FAA 2025 boardings'],
     ski: [`${esc(M.ski[D.ski_i[i]])}, ~${fmt(D.ski_m[i])} min${D.skl_m[i] < D.ski_m[i] ? ` · local hill: ${esc(M.ski[D.skl_i[i]])}, ~${fmt(D.skl_m[i])} min` : ''}`, 'Estimate from distance; local hills earn up to 60%'],
     trauma: (() => { const h = M.hosp[D['tr' + S.trLvl + '_i'][i]]; return [`${esc(h[0])}, ${esc(h[1])} (Level ${['', 'I', 'II', 'III', 'IV', 'V'][h[3]]}) · ~${fmt(D['tr' + S.trLvl + '_m'][i])} min`, 'HIFLD hospitals 2026 · drive estimate']; })(),
+    clim: D.heat[i] == null ? ['No weather station nearby', 'NOAA normals 1991–2020'] : [`Summer highs ~${Math.round(D.heat[i])}°F · winter lows ~${Math.round(D.cold[i])}°F`, `NOAA normals 1991–2020, adjusted for elevation · nearest station ${D.cl_mi[i] < 1 ? 'under 1' : D.cl_mi[i]} mi`],
     terr: [`${fmt(D.relief[i])} ft of elevation change within 25 mi`, 'Proxy from airfield elevations'],
     cost: [`${usd(D.rent[i])}/mo typical rent${D.rent_e[i] ? ' <span class="est">estimated</span>' : ''}`, `Zillow ZORI, ${M.month}`],
     price: [`${usd(D.zhvi[i])} typical home${D.zhvi_e[i] ? ' <span class="est">estimated</span>' : ''}${D.app5[i] != null ? ` · ${D.app5[i] > 0 ? '+' : ''}${D.app5[i]}% in 5 yrs` : ''}`, `Zillow ZHVI, ${M.month}`],
@@ -305,6 +317,7 @@ const Q = [
  {id:'wealth', t:'Do taxes on investments or an estate matter to you?', o:[['no','Not really','Mostly salary income'],['cg','Investment gains','I realize sizable capital gains'],['est','Gains and an estate of $10–50M',''],['big','Gains and an estate of $50–100M',''],['huge','Gains and an estate over $100M','']]},
  {id:'safe', t:'How important is low crime?', o:[['top','Top priority',''],['imp','Important',''],['some','A factor, not a dealbreaker','']]},
  {id:'hosp', t:'How important is a major hospital nearby?', sub:'Measured by drive time to a verified trauma center.', o:[['l1','Very: I want a Level I trauma center close','Top-tier emergency and specialty care'],['l2','Important: any major trauma center','Level I or II within easy reach'],['meh','Not a big factor','']]},
+ {id:'clim', t:'What weather would you rather avoid?', o:[['both','Both extremes','Mild summers and winters matter to me'],['heat','Hot summers','Keep me out of desert and Deep South heat'],['cold','Cold winters','I’m done with freezing'],['any','I don’t mind either','']]},
  {id:'mkt', t:'What kind of housing market do you want?', o:[['hold','One that holds value','Tight supply, prices hold up'],['easy','One that’s easy to buy in','More homes for sale, less competition'],['any','No preference','']]},
 ];
 let qa = {}, qk = 0;
@@ -345,6 +358,7 @@ function finishQuiz() {
   w.safe = {top: 8, imp: 5, some: 2}[qa.safe] ?? 4;
   w.scar = {hold: 5, easy: -5}[qa.mkt] ?? 0;
   w.trauma = {l1: 7, l2: 4, meh: 1}[qa.hosp] ?? 2; S.trLvl = qa.hosp === 'l1' ? 1 : 2;
+  w.clim = {both: 5, heat: 5, cold: 5, any: 0}[qa.clim] ?? 3; S.clim = {heat: 1, cold: 2}[qa.clim] ?? 0;
   S.w = w; try { localStorage.setItem('symSeen', 1); } catch (e) {}
   controls(); compute(); paint(); renderTop(); renderCmpBadge(); save();
   const top = F.filter(f => S.w[f[0]]).sort((a, b) => Math.abs(S.w[b[0]]) - Math.abs(S.w[a[0]])).slice(0, 4).map(f => f[1]);
@@ -408,8 +422,10 @@ async function baseStyle() {
 
 (async () => {
   try {
-    const [data, topo, states, base] = await Promise.all([getJSON('data/data.json'), getJSON('data/zips.topo.json'), getJSON('data/states.topo.json'), baseStyle()]);
+    const [data, topo, states, base, cl] = await Promise.all([getJSON('data/data.json'), getJSON('data/zips.topo.json'), getJSON('data/states.topo.json'), baseStyle(), getJSON('data/climate.json')]);
     D = data.d; M = data.meta; N = M.n; AP = M.airports;
+    if (cl.n !== N) throw new Error('climate.json is out of date: rerun pipeline/climate.py');
+    D.heat = cl.heat; D.cold = cl.cold; D.cl_mi = cl.mi;
     ZI = new Map(D.zip.map((z, i) => [z, i]));
     idx = D.zip.map((z, i) => [`${z} ${D.city[i]} ${D.st[i]} ${D.city[i]}, ${D.st[i]}`.toLowerCase(), i]);
     const firstVisit = !fromHash(location.hash) && !(() => { try { const h = localStorage.getItem('sym'); return h && fromHash(h); } catch (e) { return false; } })();
